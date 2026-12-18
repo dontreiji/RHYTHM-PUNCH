@@ -79,11 +79,11 @@ export function analyzeAudioBuffer(buffer, options = {}) {
 }
 
 const PROFILES = {
-  beginner: { density: .30, subdivisions: [1], minGap: .48, maxPer10: 2.5 },
-  easy:     { density: .42, subdivisions: [1, 2], minGap: .36, maxPer10: 3.2 },
-  normal:   { density: .58, subdivisions: [1, 2], minGap: .27, maxPer10: 4.0 },
-  hard:     { density: .72, subdivisions: [1, 2, 4], minGap: .22, maxPer10: 4.3 },
-  expert:   { density: .82, subdivisions: [1, 2, 4], minGap: .18, maxPer10: 4.5 }
+  beginner: { density: .22, subdivisions: [1], minGap: .20, maxPer10: 1.8, phraseMax: 2 },
+  easy:     { density: .30, subdivisions: [1, 2], minGap: .20, maxPer10: 2.2, phraseMax: 2 },
+  normal:   { density: .40, subdivisions: [1, 2], minGap: .19, maxPer10: 2.8, phraseMax: 3 },
+  hard:     { density: .52, subdivisions: [1, 2, 4], minGap: .17, maxPer10: 3.2, phraseMax: 3 },
+  expert:   { density: .62, subdivisions: [1, 2, 4], minGap: .16, maxPer10: 3.6, phraseMax: 4 }
 };
 
 export function generateChart(analysis, difficulty = 'normal', options = {}) {
@@ -97,22 +97,35 @@ export function generateChart(analysis, difficulty = 'normal', options = {}) {
   const strengths = onsets.map(o => o.strength).filter(v => v > 0).sort((a, b) => a - b);
   const strengthFloor = strengths.length ? strengths[Math.floor((strengths.length - 1) * .20)] * .65 : Infinity;
   const chart = [];
-  let lastTime = -Infinity;
-  const maxCount = Math.ceil(duration / 10 * profile.maxPer10);
-  for (const onset of onsets) {
-    if (chart.length >= maxCount || onset.strength < strengthFloor || onset.time - lastTime < profile.minGap) continue;
-    const index = chart.length;
-    // Every fourth clear percussion hit becomes a block cue; all others are punches.
-    const type = index % 4 === 3 ? 'block' : 'punch';
-    const hand = type === 'block' ? (index % 2 ? 'left' : 'right') : (index % 2 ? 'right' : 'left');
-    chart.push({
-      time: Number(onset.time.toFixed(3)), type, hand,
-      cueTime: Number(Math.max(0, onset.time - (type === 'block' ? .72 : .22)).toFixed(3)),
-      weight: onset.strength
-    });
-    lastTime = onset.time;
+  const phraseSeconds = period * 16; // four bars
+  const phrasePatterns = [[0, 1], [0, 3], [1, 2], [0, 2, 3]];
+  const candidates = onsets.filter(o => o.strength >= strengthFloor);
+  const phrases = new Map();
+  for (const onset of candidates) {
+    const phrase = Math.floor(onset.time / phraseSeconds);
+    if (!phrases.has(phrase)) phrases.set(phrase, []);
+    phrases.get(phrase).push(onset);
   }
-  return chart;
+  for (const [phrase, notes] of phrases) {
+    const pattern = phrasePatterns[phrase % phrasePatterns.length];
+    const maxInPhrase = profile.phraseMax;
+    // Select short motifs from real transients, leaving deliberate rests between phrases.
+    const slots = pattern.slice(0, maxInPhrase);
+    const selected = slots.map(slot => notes[Math.min(notes.length - 1, Math.floor(slot * notes.length / 4))])
+      .filter((note, i, arr) => note && arr.indexOf(note) === i);
+    for (const onset of selected) {
+      if (chart.length >= Math.ceil(duration / 10 * profile.maxPer10)) break;
+      const index = chart.length;
+      const type = index % 4 === 3 ? 'block' : 'punch';
+      const hand = index % 2 ? 'right' : 'left';
+      chart.push({
+        time: Number(onset.time.toFixed(3)), type, hand,
+        cueTime: Number(Math.max(0, onset.time - (type === 'block' ? .72 : .22)).toFixed(3)),
+        weight: onset.strength
+      });
+    }
+  }
+  return chart.sort((a, b) => a.time - b.time);
 }
 
 export function evaluateChart(chart, duration = Infinity) {
