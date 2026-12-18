@@ -12,7 +12,8 @@ const GENRES = {
   synthwave: { bpm: 108, root: 45, scale: [0,2,4,7,9], kick: 'four', snare: 'backbeat', hat: 'retro', bass: 'pulse', mood: 'retro' }
 };
 
-const PROGRESSIONS = [[0,3,5,4],[0,5,3,4],[0,3,4,0],[0,5,0,4]];
+const MAJOR_PROGRESSIONS = [[0,5,9,7],[0,7,5,9],[0,9,5,7],[0,5,7,0]];
+const MINOR_PROGRESSIONS = [[0,8,3,10],[0,10,5,8],[0,5,8,3],[0,3,10,8]];
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const midi = n => 440 * Math.pow(2, (n - 69) / 12);
 
@@ -210,7 +211,7 @@ export class RhythmMusicPlayer {
 
       // Four-bar harmony gives the loop a recognizable musical direction.
       if (s === 0 && (bar % 2 === 0 || bar % 8 === 0)) {
-        this.chord(t, root, minor ? 'minor' : 'major', beat * 3.8, energy);
+        this.chord(t, root, chordQuality, beat * 3.8, energy);
       }
 
       // Genre-specific kick patterns.
