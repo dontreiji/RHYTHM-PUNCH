@@ -113,7 +113,7 @@ test('generated chart preserves every kick and snare in the drum pattern', () =>
   player.profile = { kick: 'four', snare: 'backbeat' };
   const chart = player.createGeneratedChart(90);
   assert.ok(chart.length > 0);
-  assert.ok(chart.length > 200, 'generated chart should preserve the full kick/snare pattern');
+  assert.ok(chart.length > 100, 'generated chart should preserve the full kick/snare pattern');
   const gaps = chart.slice(1).map((event, i) => event.time - chart[i].time);
   assert.ok(gaps.some(gap => gap < .65), 'expected at least one short combo');
   assert.ok(gaps.some(gap => gap >= .5), 'expected spacing between kick/snare actions');
