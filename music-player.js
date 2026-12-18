@@ -49,6 +49,7 @@ export class RhythmMusicPlayer {
     this.source.connect(this.destination);
     this.source.onended = () => { this.source = null; };
     this.source.start();
+    this.startedAt = this.ctx.currentTime;
     return { bpm: this.bpm, chart: this.chart, duration: this.uploadBuffer.duration };
   }
   startGenerated({ genre = 'edm', bpm, intensity = 65 } = {}) {
@@ -87,7 +88,9 @@ export class RhythmMusicPlayer {
     const filter = this.ctx.createBiquadFilter(); filter.type = 'highpass'; filter.frequency.value = highpass;
     src.connect(filter); this.envelope(filter, time, gain, duration); src.start(time); src.stop(time + duration);
   }
+  getPlaybackTime() { return this.mode === 'upload' && this.startedAt != null ? this.ctx.currentTime - this.startedAt : 0; }
   schedule() {
+    if (this.ctx.state !== 'running') return;
     const beat = 60 / this.bpm;
     while (this.nextTime < this.ctx.currentTime + .14) {
       const s = this.step % 16, t = this.nextTime, p = this.profile, energy = this.intensity;
