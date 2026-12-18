@@ -119,3 +119,23 @@ test('generated chart creates short irregular motifs with rests', () => {
   assert.ok(gaps.some(gap => gap > 1.1), 'expected deliberate rests between motifs');
   assert.ok(chart.every(event => event.type === 'punch' || event.type === 'block'));
 });
+
+
+test('generated percussion cues approach from a distance with reaction time', () => {
+  const player = new RhythmMusicPlayer({}, {});
+  player.bpm = 120;
+  player.profile = { kick: 'four', snare: 'backbeat' };
+  const chart = player.createGeneratedChart(90);
+  const punches = chart.filter(event => event.type === 'punch');
+  const blocks = chart.filter(event => event.type === 'block');
+  assert.ok(punches.length && blocks.length, 'chart should include both punches and snare blocks');
+  assert.ok(punches.every(event => Math.abs(event.time - event.cueTime - 1.35) < .002));
+  assert.ok(blocks.every(event => Math.abs(event.time - event.cueTime - 1.65) < .002));
+});
+
+test('personal music chart gives snare blocks and kick punches longer approach cues', () => {
+  const onsets = Array.from({length:24},(_,i)=>({time:i*.5+.1,strength:1}));
+  const chart = generateChart({bpm:120,duration:20,onsets},'expert');
+  assert.ok(chart.every(event => event.cueTime <= event.time));
+  assert.ok(chart.every(event => event.time - event.cueTime >= 1.34));
+});
