@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 const html = readFileSync('index.html', 'utf8');
-const match = html.match(/<script type="module">([\\s\\S]*?)<\\/script>/);
+const match = html.match(/<script type="module">([\s\S]*?)<\/script>/);
 if (!match) throw new Error('Inline game module was not found in index.html');
 const temp = join(tmpdir(), 'rhythm-punch-inline-check.mjs');
 writeFileSync(temp, match[1]);
