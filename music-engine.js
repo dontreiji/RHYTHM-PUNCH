@@ -120,7 +120,7 @@ export function generateChart(analysis, difficulty = 'normal', options = {}) {
       const hand = index % 2 ? 'right' : 'left';
       chart.push({
         time: Number(onset.time.toFixed(3)), type, hand,
-        cueTime: Number(Math.max(0, onset.time - (type === 'block' ? .72 : .22)).toFixed(3)),
+        cueTime: Number(Math.max(0, onset.time - (type === 'block' ? 1.65 : 1.35)).toFixed(3)),
         weight: onset.strength
       });
     }
