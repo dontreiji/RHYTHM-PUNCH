@@ -198,15 +198,20 @@ export class RhythmMusicPlayer {
     src.stop(time + duration);
   }
 
-  kick(time, strength = 1) {
-    this.tone(145, time, .22, 'sine', .25 * strength, 43, { attack: .003 });
-    this.tone(52, time, .12, 'triangle', .12 * strength, 30, { attack: .002 });
+  kick(time, strength = 1, style = 'edm') {
+    const punch = style === 'metal' ? 175 : style === 'phonk' ? 125 : style === 'dnb' ? 155 : 145;
+    const tail = style === 'hiphop' ? .3 : style === 'techno' ? .26 : .22;
+    this.tone(punch, time, tail, 'sine', .23 * strength, style === 'phonk' ? 38 : 43, { attack: .002 });
+    this.tone(style === 'metal' ? 68 : 52, time, .11, 'triangle', .09 * strength, 29, { attack: .001 });
+    if (style === 'rock' || style === 'metal') this.noise(time, .018, .025 * strength, 1800, 0);
   }
 
-  snare(time, strength = 1) {
-    this.noise(time, .19, .095 * strength, 650, -.08);
-    this.tone(190, time, .12, 'triangle', .075 * strength, 105);
-    this.tone(1250, time, .035, 'sine', .018 * strength);
+  snare(time, strength = 1, style = 'backbeat') {
+    const body = style === 'metal' ? 210 : style === 'hiphop' ? 165 : style === 'dnb' ? 185 : 190;
+    this.noise(time, style === 'dnb' ? .14 : .19, .085 * strength, style === 'metal' ? 950 : 650, -.08);
+    this.tone(body, time, .13, 'triangle', .07 * strength, style === 'hiphop' ? 92 : 105);
+    this.tone(style === 'metal' ? 1750 : 1250, time, .035, 'sine', .018 * strength);
+    if (style === 'hiphop') this.tone(330, time, .055, 'sine', .025 * strength, 220);
   }
 
   clap(time, strength = 1) {
