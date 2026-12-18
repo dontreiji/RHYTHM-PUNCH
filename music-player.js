@@ -29,7 +29,7 @@ export class RhythmMusicPlayer {
   }
   async prepareUpload(file) {
     if (!file) throw new Error('Escolha um arquivo de áudio.');
-    const allowed = /\\.(mp3|wav|ogg|m4a|aac|flac)$/i;
+    const allowed = /\.(mp3|wav|ogg|m4a|aac|flac)$/i;
     if (!allowed.test(file.name) && !file.type.startsWith('audio/')) throw new Error('Formato não reconhecido. Use MP3, WAV, OGG, M4A ou FLAC.');
     const bytes = await file.arrayBuffer();
     const buffer = await this.ctx.decodeAudioData(bytes.slice(0));
