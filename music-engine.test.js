@@ -96,7 +96,7 @@ test('generated chart distributes percussion events across the whole finite stag
   player.bpm = 120;
   player.profile = { kick: 'four', snare: 'backbeat' };
   const chart = player.createGeneratedChart(90);
-  assert.ok(chart.length >= 18 && chart.length <= 45, 'chart should be sparse, not a hit on every percussion beat');
+  assert.equal(chart.length, 270, 'every kick and snare in a 90s EDM chart should become an action');
   assert.ok(chart.some(event => event.time < 10));
   assert.ok(chart.some(event => event.time > 75));
   assert.ok(chart.every(event => event.time < 90 && (event.type === 'punch' || event.type === 'block')));
@@ -113,11 +113,12 @@ test('generated chart creates short irregular motifs with rests', () => {
   player.profile = { kick: 'four', snare: 'backbeat' };
   const chart = player.createGeneratedChart(90);
   assert.ok(chart.length > 0);
-  assert.ok(chart.length < 45, 'generated chart should not follow every kick and snare');
+  assert.ok(chart.length > 200, 'generated chart should preserve the full kick/snare pattern');
   const gaps = chart.slice(1).map((event, i) => event.time - chart[i].time);
   assert.ok(gaps.some(gap => gap < .65), 'expected at least one short combo');
-  assert.ok(gaps.some(gap => gap > 1.1), 'expected deliberate rests between motifs');
+  assert.ok(gaps.some(gap => gap >= .5), 'expected spacing between kick/snare actions');
   assert.ok(chart.every(event => event.type === 'punch' || event.type === 'block'));
+  assert.ok(chart.every(event => (event.instrument === 'kick' && event.type === 'punch') || (event.instrument === 'snare' && event.type === 'block')));
 });
 
 
