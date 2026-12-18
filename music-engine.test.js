@@ -96,7 +96,7 @@ test('generated chart distributes percussion events across the whole finite stag
   player.bpm = 120;
   player.profile = { kick: 'four', snare: 'backbeat' };
   const chart = player.createGeneratedChart(90);
-  assert.equal(chart.length, 270, 'every kick and snare in a 90s EDM chart should become an action');
+  assert.equal(chart.length, 180, 'every audible drum beat should become one action; simultaneous kick+snare resolves to snare block');
   assert.ok(chart.some(event => event.time < 10));
   assert.ok(chart.some(event => event.time > 75));
   assert.ok(chart.every(event => event.time < 90 && (event.type === 'punch' || event.type === 'block')));
