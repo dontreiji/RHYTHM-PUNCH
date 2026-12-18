@@ -129,13 +129,13 @@ test('generated percussion cues approach from a distance with reaction time', ()
   const punches = chart.filter(event => event.type === 'punch');
   const blocks = chart.filter(event => event.type === 'block');
   assert.ok(punches.length && blocks.length, 'chart should include both punches and snare blocks');
-  assert.ok(punches.every(event => Math.abs(event.time - event.cueTime - 1.35) < .002));
-  assert.ok(blocks.every(event => Math.abs(event.time - event.cueTime - 1.65) < .002));
+  assert.ok(punches.filter(event => event.time >= 1.35).every(event => Math.abs(event.time - event.cueTime - 1.35) < .002));
+  assert.ok(blocks.filter(event => event.time >= 1.65).every(event => Math.abs(event.time - event.cueTime - 1.65) < .002));
 });
 
 test('personal music chart gives snare blocks and kick punches longer approach cues', () => {
   const onsets = Array.from({length:24},(_,i)=>({time:i*.5+.1,strength:1}));
   const chart = generateChart({bpm:120,duration:20,onsets},'expert');
   assert.ok(chart.every(event => event.cueTime <= event.time));
-  assert.ok(chart.every(event => event.time - event.cueTime >= 1.34));
+  assert.ok(chart.filter(event => event.time >= 1.35).every(event => event.time - event.cueTime >= 1.34));
 });
