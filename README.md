@@ -57,3 +57,20 @@ This is a static site and can be hosted with GitHub Pages: repository **Settings
 - Three.js is loaded from jsDelivr, so an internet connection is required.
 - WebXR support depends on browser/headset support and secure-context hosting (HTTPS).
 - This is an early gameplay prototype; balance, animation, mobile input, and accessibility need further testing.
+
+
+## Experimental music engine
+
+`music-engine.js` adds a dependency-free analysis core:
+- extracts an onset-strength envelope from decoded audio buffers;
+- estimates tempo and a beat grid (with half/double-time correction);
+- generates punch/block charts at five difficulty levels;
+- enforces minimum human reaction intervals and reports chart density/playability.
+
+Run its automated synthetic-audio and fairness tests with:
+
+```bash
+npm run test:music
+```
+
+The current analyzer is an initial energy/transient-based detector, not a finished multiband kick/snare classifier. It should be calibrated against a varied real-music test corpus before being used as the final chart source. GitHub Actions runs the test suite on pushes and pull requests.
