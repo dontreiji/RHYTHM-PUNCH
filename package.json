@@ -1,0 +1,6 @@
+{
+  "name": "rhythm-punch",
+  "private": true,
+  "type": "module",
+  "scripts": { "test:music": "node --test music-engine.test.js" }
+}
