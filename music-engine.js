@@ -66,16 +66,39 @@ export function analyzeAudioBuffer(buffer, options = {}) {
   const hop = options.hopSize ?? 512;
   const window = options.windowSize ?? 2048;
   const length = Math.max(0, buffer.length - window);
-  const envelope = [];
+  const envelope = [], lowEnvelope = [], highEnvelope = [];
+  const lowStates = Array(channelCount).fill(0);
+  const alpha = 1 - Math.exp(-2 * Math.PI * 180 / sampleRate);
   for (let start = 0; start < length; start += hop) {
-    let sum = 0;
-    for (let c = 0; c < channelCount; c++) {
-      const data = buffer.getChannelData(c);
-      for (let j = 0; j < window; j++) { const x = data[start + j] || 0; sum += x * x; }
+    let sum = 0, lowSum = 0, highSum = 0;
+    for (let channel = 0; channel < channelCount; channel++) {
+      const data = buffer.getChannelData(channel);
+      let low = lowStates[channel];
+      for (let j = 0; j < window; j++) {
+        const x = data[start + j] || 0;
+        low += alpha * (x - low);
+        const high = x - low;
+        sum += x * x; lowSum += low * low; highSum += high * high;
+      }
+      lowStates[channel] = low;
     }
-    envelope.push(Math.sqrt(sum / (window * channelCount)));
+    const divisor = window * channelCount;
+    envelope.push(Math.sqrt(sum / divisor));
+    lowEnvelope.push(Math.sqrt(lowSum / divisor));
+    highEnvelope.push(Math.sqrt(highSum / divisor));
   }
-  return analyzeEnvelope(envelope, hop / sampleRate, options);
+  const frameSeconds = hop / sampleRate;
+  const result = analyzeEnvelope(envelope, frameSeconds, options);
+  const lowPeak = Math.max(1e-9, ...lowEnvelope);
+  const highPeak = Math.max(1e-9, ...highEnvelope);
+  result.onsets = result.onsets.map(onset => {
+    const index = Math.min(lowEnvelope.length - 1, Math.max(0, Math.round(onset.time / frameSeconds)));
+    const lowStrength = lowEnvelope[index] / lowPeak;
+    const highStrength = highEnvelope[index] / highPeak;
+    const instrument = highStrength > lowStrength * 1.08 ? 'snare' : 'kick';
+    return { ...onset, instrument, lowStrength, highStrength };
+  });
+  return result;
 }
 
 const PROFILES = {
@@ -100,6 +123,24 @@ export function generateChart(analysis, difficulty = 'normal', options = {}) {
   const phraseSeconds = period * 16; // four bars
   const phrasePatterns = [[0, 1], [0, 3], [1, 2], [0, 2, 3]];
   const candidates = onsets.filter(o => o.strength >= strengthFloor);
+  // Uploaded audio carries a low/high-band classification: low-frequency transients
+  // become kick punches, while brighter transients become snare blocks.
+  if (candidates.some(onset => onset.instrument === 'kick' || onset.instrument === 'snare')) {
+    let previousTime = -Infinity;
+    let handIndex = 0;
+    for (const onset of candidates) {
+      if (onset.time - previousTime < profile.minGap) continue;
+      const type = onset.instrument === 'snare' ? 'block' : 'punch';
+      chart.push({
+        time: Number(onset.time.toFixed(3)), type, hand: handIndex++ % 2 ? 'right' : 'left',
+        instrument: onset.instrument,
+        cueTime: Number(Math.max(0, onset.time - (type === 'block' ? 1.65 : 1.35)).toFixed(3)),
+        weight: onset.strength
+      });
+      previousTime = onset.time;
+    }
+    return chart;
+  }
   const phrases = new Map();
   for (const onset of candidates) {
     const phrase = Math.floor(onset.time / phraseSeconds);
