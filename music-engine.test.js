@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { analyzeEnvelope, generateChart, evaluateChart } from './music-engine.js';
+import { RhythmMusicPlayer } from './music-player.js';
 
 test('detects a stable pulse from synthetic beat transients', () => {
   const dt = .01, env = Array(3000).fill(.02);
@@ -87,4 +88,20 @@ test('chart events must match detected percussive onsets, never invented grid be
 test('chart remains empty when there are no detected percussion transients', () => {
   const chart = generateChart({ bpm: 120, duration: 20, onsets: [] }, 'normal');
   assert.equal(chart.length, 0);
+});
+
+
+test('generated chart distributes percussion events across the whole finite stage', () => {
+  const player = new RhythmMusicPlayer({}, {});
+  player.bpm = 120;
+  player.profile = { kick: 'four', snare: 'backbeat' };
+  const chart = player.createGeneratedChart(90);
+  assert.ok(chart.length > 45);
+  assert.ok(chart.some(event => event.time < 10));
+  assert.ok(chart.some(event => event.time > 75));
+  assert.ok(chart.every(event => event.time < 90 && (event.type === 'punch' || event.type === 'block')));
+  for (let start = 0; start < 90; start += 1) {
+    const inWindow = chart.filter(event => event.time >= start && event.time < start + 10);
+    assert.ok(inWindow.length <= 6, 'more than six enemy cues in a ten-second window');
+  }
 });
