@@ -1,16 +1,20 @@
 import { analyzeAudioBuffer, generateChart, evaluateChart } from './music-engine.js';
 
 const GENRES = {
-  edm: { bpm: 126, root: 45, scale: [0,2,4,7,9], kick: 1, snare: 3, hat: 2, mood: 'bright' },
-  dubstep: { bpm: 140, root: 38, scale: [0,3,5,7,10], kick: 1, snare: 2, hat: 2, mood: 'dark' },
-  metal: { bpm: 148, root: 40, scale: [0,3,5,7,10], kick: 1, snare: 3, hat: 1, mood: 'aggressive' },
-  rock: { bpm: 118, root: 43, scale: [0,2,4,7,9], kick: 1, snare: 3, hat: 2, mood: 'warm' },
-  dnb: { bpm: 174, root: 38, scale: [0,3,5,7,10], kick: 1, snare: 2, hat: 2, mood: 'fast' },
-  techno: { bpm: 128, root: 41, scale: [0,2,3,7,9], kick: 1, snare: 3, hat: 2, mood: 'hypnotic' },
-  hiphop: { bpm: 92, root: 40, scale: [0,3,5,7,10], kick: 1, snare: 3, hat: 2, mood: 'laidback' },
-  phonk: { bpm: 132, root: 38, scale: [0,3,5,7,10], kick: 1, snare: 3, hat: 2, mood: 'dark' },
-  synthwave: { bpm: 108, root: 45, scale: [0,2,4,7,9], kick: 1, snare: 3, hat: 2, mood: 'retro' }
+  edm:       { bpm: 126, root: 45, scale: [0,2,4,7,9], kick: 'four', snare: 'backbeat', hat: 'bright', bass: 'pulse', mood: 'bright' },
+  dubstep:   { bpm: 140, root: 38, scale: [0,3,5,7,10], kick: 'half', snare: 'half', hat: 'sparse', bass: 'wobble', mood: 'dark' },
+  metal:     { bpm: 148, root: 40, scale: [0,3,5,7,10], kick: 'metal', snare: 'backbeat', hat: 'metal', bass: 'riff', mood: 'aggressive' },
+  rock:      { bpm: 118, root: 43, scale: [0,2,4,7,9], kick: 'rock', snare: 'backbeat', hat: 'rock', bass: 'riff', mood: 'warm' },
+  dnb:       { bpm: 174, root: 38, scale: [0,3,5,7,10], kick: 'break', snare: 'break', hat: 'fast', bass: 'rolling', mood: 'fast' },
+  techno:    { bpm: 128, root: 41, scale: [0,2,3,7,9], kick: 'four', snare: 'clap', hat: 'techno', bass: 'pulse', mood: 'hypnotic' },
+  hiphop:    { bpm: 92, root: 40, scale: [0,3,5,7,10], kick: 'hiphop', snare: 'backbeat', hat: 'swing', bass: 'hiphop', mood: 'laidback' },
+  phonk:     { bpm: 132, root: 38, scale: [0,3,5,7,10], kick: 'phonk', snare: 'backbeat', hat: 'swing', bass: 'phonk', mood: 'dark' },
+  synthwave: { bpm: 108, root: 45, scale: [0,2,4,7,9], kick: 'four', snare: 'backbeat', hat: 'retro', bass: 'pulse', mood: 'retro' }
 };
+
+const PROGRESSIONS = [[0,3,5,4],[0,5,3,4],[0,3,4,0],[0,5,0,4]];
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const midi = n => 440 * Math.pow(2, (n - 69) / 12);
 
 export class RhythmMusicPlayer {
   constructor(context, destination) {
@@ -19,14 +23,16 @@ export class RhythmMusicPlayer {
     this.timer = null;
     this.source = null;
     this.mode = 'generated';
-    this.nextStep = 0;
-    this.nextTime = 0;
     this.step = 0;
     this.bpm = 120;
     this.profile = GENRES.edm;
     this.chart = [];
     this.analysis = null;
+    this.intensity = .65;
+    this.noiseBuffer = null;
+    this.distortion = null;
   }
+
   async prepareUpload(file) {
     if (!file) throw new Error('Escolha um arquivo de áudio.');
     const allowed = /\.(mp3|wav|ogg|m4a|aac|flac)$/i;
@@ -34,12 +40,12 @@ export class RhythmMusicPlayer {
     const bytes = await file.arrayBuffer();
     const buffer = await this.ctx.decodeAudioData(bytes.slice(0));
     this.analysis = analyzeAudioBuffer(buffer);
-    const analysis = this.analysis;
-    this.chart = generateChart(analysis, 'normal', { duration: buffer.duration, fallbackBpm: 110 });
+    this.chart = generateChart(this.analysis, 'normal', { duration: buffer.duration, fallbackBpm: 110 });
     this.uploadBuffer = buffer;
-    this.bpm = analysis.bpm || 110;
-    return { bpm: this.bpm, confidence: analysis.confidence, duration: buffer.duration, chart: this.chart, quality: evaluateChart(this.chart, buffer.duration) };
+    this.bpm = this.analysis.bpm || 110;
+    return { bpm: this.bpm, confidence: this.analysis.confidence, duration: buffer.duration, chart: this.chart, quality: evaluateChart(this.chart, buffer.duration) };
   }
+
   startUpload() {
     if (!this.uploadBuffer) throw new Error('Carregue e analise uma música primeiro.');
     this.stop();
@@ -52,78 +58,238 @@ export class RhythmMusicPlayer {
     this.startedAt = this.ctx.currentTime;
     return { bpm: this.bpm, chart: this.chart, duration: this.uploadBuffer.duration };
   }
+
   startGenerated({ genre = 'edm', bpm, intensity = 65 } = {}) {
     this.stop();
     this.mode = 'generated';
     this.profile = GENRES[genre] || GENRES.edm;
-    this.bpm = Math.max(75, Math.min(180, Number(bpm) || this.profile.bpm));
-    this.intensity = Math.max(0, Math.min(100, intensity)) / 100;
+    this.bpm = clamp(Number(bpm) || this.profile.bpm, 75, 180);
+    this.intensity = clamp(Number(intensity), 15, 100) / 100;
     this.step = 0;
-    this.nextTime = this.ctx.currentTime + .08;
+    this.nextTime = this.ctx.currentTime + .12;
+    this.bar = 0;
+    this.noiseBuffer = this.makeNoiseBuffer();
+    this.distortion = this.makeDistortionCurve();
     this.timer = setInterval(() => this.schedule(), 25);
     return { bpm: this.bpm, genre };
   }
-  envelope(node, time, peak, duration) {
-    const g = this.ctx.createGain();
-    g.gain.setValueAtTime(.0001, time);
-    g.gain.exponentialRampToValueAtTime(Math.max(.0002, peak), time + .008);
-    g.gain.exponentialRampToValueAtTime(.0001, time + duration);
-    node.connect(g); g.connect(this.destination);
-    return g;
-  }
-  tone(freq, time, duration, wave = 'sine', gain = .08, endFreq = null) {
-    const o = this.ctx.createOscillator();
-    o.type = wave;
-    o.frequency.setValueAtTime(freq, time);
-    if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, time + duration);
-    this.envelope(o, time, gain, duration);
-    o.start(time); o.stop(time + duration + .02);
-  }
-  noise(time, duration, gain, highpass = 5000) {
-    const size = Math.ceil(this.ctx.sampleRate * duration);
-    const buffer = this.ctx.createBuffer(1, size, this.ctx.sampleRate);
+
+  makeNoiseBuffer() {
+    const buffer = this.ctx.createBuffer(1, this.ctx.sampleRate, this.ctx.sampleRate);
     const data = buffer.getChannelData(0);
-    for (let i = 0; i < size; i++) data[i] = Math.random() * 2 - 1;
-    const src = this.ctx.createBufferSource(); src.buffer = buffer;
-    const filter = this.ctx.createBiquadFilter(); filter.type = 'highpass'; filter.frequency.value = highpass;
-    src.connect(filter); this.envelope(filter, time, gain, duration); src.start(time); src.stop(time + duration);
+    let last = 0;
+    for (let i = 0; i < data.length; i++) {
+      const white = Math.random() * 2 - 1;
+      last = last * .72 + white * .28;
+      data[i] = last;
+    }
+    return buffer;
   }
-  getPlaybackTime() { return this.mode === 'upload' && this.startedAt != null ? this.ctx.currentTime - this.startedAt : 0; }
+
+  makeDistortionCurve() {
+    const curve = new Float32Array(2048);
+    for (let i = 0; i < curve.length; i++) {
+      const x = i * 2 / (curve.length - 1) - 1;
+      curve[i] = Math.tanh(x * 2.4);
+    }
+    return curve;
+  }
+
+  envelope(node, time, peak, duration, attack = .008) {
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(.0001, time);
+    gain.gain.exponentialRampToValueAtTime(Math.max(.0002, peak), time + attack);
+    gain.gain.setValueAtTime(Math.max(.0002, peak) * .72, time + Math.max(attack + .01, duration * .65));
+    gain.gain.exponentialRampToValueAtTime(.0001, time + duration);
+    node.connect(gain);
+    gain.connect(this.destination);
+    return gain;
+  }
+
+  tone(freq, time, duration, wave = 'sine', gain = .08, endFreq = null, options = {}) {
+    const osc = this.ctx.createOscillator();
+    osc.type = wave;
+    osc.frequency.setValueAtTime(Math.max(20, freq), time);
+    if (endFreq) osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), time + duration);
+    let node = osc;
+    if (options.filter) {
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = options.filter;
+      filter.frequency.setValueAtTime(options.cutoff || 1200, time);
+      if (options.sweep) filter.frequency.exponentialRampToValueAtTime(options.sweep, time + duration);
+      osc.connect(filter);
+      node = filter;
+    }
+    if (options.drive) {
+      const shaper = this.ctx.createWaveShaper();
+      shaper.curve = this.distortion || this.makeDistortionCurve();
+      shaper.oversample = '2x';
+      node.connect(shaper);
+      node = shaper;
+    }
+    this.envelope(node, time, gain, duration, options.attack || .008);
+    osc.start(time);
+    osc.stop(time + duration + .035);
+  }
+
+  noise(time, duration, gain, highpass = 5000, pan = 0) {
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer || this.makeNoiseBuffer();
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.value = highpass;
+    const panner = this.ctx.createStereoPanner();
+    panner.pan.value = pan;
+    src.connect(filter);
+    filter.connect(panner);
+    this.envelope(panner, time, gain, duration, .002);
+    src.start(time);
+    src.stop(time + duration);
+  }
+
+  kick(time, strength = 1) {
+    this.tone(145, time, .22, 'sine', .25 * strength, 43, { attack: .003 });
+    this.tone(52, time, .12, 'triangle', .12 * strength, 30, { attack: .002 });
+  }
+
+  snare(time, strength = 1) {
+    this.noise(time, .19, .095 * strength, 650, -.08);
+    this.tone(190, time, .12, 'triangle', .075 * strength, 105);
+    this.tone(1250, time, .035, 'sine', .018 * strength);
+  }
+
+  clap(time, strength = 1) {
+    for (const offset of [0, .012, .026]) this.noise(time + offset, .075, .035 * strength, 1200, .12);
+  }
+
+  hat(time, strength = 1, open = false, pan = 0) {
+    this.noise(time, open ? .18 : .045, (open ? .035 : .018) * strength, 7200, pan);
+  }
+
+  bass(note, time, duration, style) {
+    const f = midi(note);
+    if (style === 'wobble') {
+      this.tone(f, time, duration, 'sawtooth', .085, f * .985, { filter: 'lowpass', cutoff: 180, sweep: 1150, drive: true });
+      this.tone(f / 2, time, duration * .8, 'sine', .07, f / 2);
+    } else if (style === 'riff' || style === 'phonk') {
+      this.tone(f, time, duration, 'sawtooth', .052, f * .99, { filter: 'lowpass', cutoff: 420, sweep: 900, drive: true });
+      this.tone(f / 2, time, duration * .85, 'triangle', .045);
+    } else {
+      this.tone(f, time, duration, 'sawtooth', .055, null, { filter: 'lowpass', cutoff: 260, sweep: 680 });
+      this.tone(f / 2, time, duration * .9, 'sine', .065);
+    }
+  }
+
+  chord(time, root, quality, duration, energy) {
+    const intervals = quality === 'minor' ? [0,3,7,10] : [0,4,7,11];
+    const padGain = .012 + energy * .012;
+    for (const interval of intervals) {
+      const note = root + 12 + interval;
+      this.tone(midi(note), time, duration, 'triangle', padGain, null, { filter: 'lowpass', cutoff: 900, sweep: 1700, attack: .12 });
+    }
+  }
+
   schedule() {
     if (this.ctx.state !== 'running') return;
     const beat = 60 / this.bpm;
-    while (this.nextTime < this.ctx.currentTime + .14) {
-      const s = this.step % 16, t = this.nextTime, p = this.profile, energy = this.intensity;
+    const sixteenth = beat / 4;
+    while (this.nextTime < this.ctx.currentTime + .16) {
+      const s = this.step % 16;
       const bar = Math.floor(this.step / 16);
-      if (s % 4 === 0) {
-        this.tone(105, t, .19, 'sine', .22 + energy * .12, 39);
-        this.tone(48, t, .12, 'triangle', .12 + energy * .08, 32);
+      const beatNo = Math.floor(s / 4);
+      const sub = s % 4;
+      const t = this.nextTime;
+      const p = this.profile;
+      const energy = this.intensity;
+      const arrangement = bar % 8;
+      const build = arrangement === 6 || arrangement === 7;
+      const drop = arrangement === 0 || arrangement === 4;
+      const chordIndex = PROGRESSIONS[Math.floor(bar / 8) % PROGRESSIONS.length][bar % 4];
+      const root = p.root + [0,5,3,4][chordIndex] + (p.mood === 'aggressive' ? -12 : 0);
+      const minor = p.scale.includes(3);
+
+      // Four-bar harmony gives the loop a recognizable musical direction.
+      if (s === 0 && (bar % 2 === 0 || bar % 8 === 0)) {
+        this.chord(t, root, minor ? 'minor' : 'major', beat * 3.8, energy);
       }
-      if (s === 4 || s === 12) {
-        this.noise(t, .16, .075 + energy * .045, 900);
-        this.tone(p.mood === 'aggressive' ? 185 : 205, t, .11, 'triangle', .07);
+
+      // Genre-specific kick patterns.
+      let kick = false;
+      if (p.kick === 'four') kick = sub === 0;
+      if (p.kick === 'half') kick = sub === 0 && (beatNo === 0 || beatNo === 2);
+      if (p.kick === 'metal') kick = sub === 0 && (beatNo === 0 || beatNo === 2 || (beatNo === 3 && bar % 2));
+      if (p.kick === 'rock') kick = sub === 0 && (beatNo === 0 || beatNo === 2 || (beatNo === 3 && bar % 2));
+      if (p.kick === 'break') kick = sub === 0 && (beatNo === 0 || beatNo === 2) || (s === 10 && bar % 2 === 0);
+      if (p.kick === 'hiphop') kick = sub === 0 && (beatNo === 0 || (beatNo === 2 && bar % 2 === 0) || (beatNo === 3 && bar % 4 === 3));
+      if (p.kick === 'phonk') kick = sub === 0 && (beatNo === 0 || beatNo === 2) || s === 11;
+      if (kick) this.kick(t, drop ? 1 : .78);
+
+      // Snare/clap backbeats and characteristic break patterns.
+      let snare = false;
+      if (p.snare === 'backbeat' || p.snare === 'clap') snare = sub === 0 && (beatNo === 1 || beatNo === 3);
+      if (p.snare === 'half') snare = sub === 0 && beatNo === 2;
+      if (p.snare === 'break') snare = sub === 0 && (beatNo === 1 || beatNo === 3) || s === 7;
+      if (snare) {
+        if (p.snare === 'clap') this.clap(t, .9);
+        else this.snare(t, build ? 1.15 : .9);
       }
-      if (s % 2 === 0) this.noise(t, .035, .012 + energy * .025, 7000);
-      if (s % 4 === 2 && energy > .45) this.noise(t, .045, .012, 4500);
-      // A restrained evolving bassline and a pentatonic lead keep the generated loop musical.
-      if (s % 4 === 0) {
-        const note = p.root + p.scale[(Math.floor(s / 4) + bar) % p.scale.length];
-        this.tone(440 * Math.pow(2, (note - 69) / 12), t, beat * 1.65, 'sawtooth', .035 + energy * .035);
+
+      // Hats establish each genre's subdivision and create small fills at bar ends.
+      if (p.hat === 'sparse' && sub === 0 && beatNo % 2 === 1) this.hat(t, .7);
+      else if (p.hat === 'fast' && sub % 2 === 0) this.hat(t, sub === 0 ? .9 : .55, s === 14, sub === 0 ? -.25 : .25);
+      else if (p.hat === 'metal' && sub % 2 === 0) this.hat(t, .9, s === 14, sub === 0 ? -.18 : .18);
+      else if (p.hat === 'techno' && sub % 2 === 0) this.hat(t, sub === 0 ? .75 : .45, s === 14);
+      else if (p.hat === 'swing' && (sub === 0 || sub === 2 || (sub === 3 && beatNo % 2))) this.hat(t, sub === 0 ? .85 : .55, false, sub === 2 ? .2 : -.2);
+      else if (p.hat === 'retro' && sub % 2 === 0) this.hat(t, .6, s === 14);
+      else if (p.hat === 'rock' && sub % 2 === 0) this.hat(t, .65, s === 14);
+      else if (p.hat === 'bright' && sub % 2 === 0) this.hat(t, .72, s === 14, sub === 0 ? -.2 : .2);
+
+      // Bass grooves lock to the kick, with syncopation depending on the style.
+      const bassHit = sub === 0 && (beatNo === 0 || beatNo === 2) ||
+        (p.bass === 'rolling' && (s === 6 || s === 14)) ||
+        (p.bass === 'wobble' && (s === 6 || s === 14)) ||
+        ((p.bass === 'hiphop' || p.bass === 'phonk') && (s === 7 || s === 15)) ||
+        (p.bass === 'riff' && (s === 10 || s === 14));
+      if (bassHit && (!build || Math.random() > .18)) {
+        const scaleStep = [0,2,1,3][beatNo];
+        const octave = p.bass === 'wobble' ? 0 : -12;
+        const note = p.root + p.scale[scaleStep % p.scale.length] + octave + (s === 14 ? 12 : 0);
+        this.bass(note, t, p.bass === 'wobble' ? beat * .42 : beat * .7, p.bass);
       }
-      if ((s === 2 || s === 10) && energy > .22) {
-        const idx = (Math.floor(s / 2) + bar * 2) % p.scale.length;
-        const octave = bar % 4 === 3 ? 12 : 0;
-        const note = p.root + 24 + p.scale[idx] + octave;
-        this.tone(440 * Math.pow(2, (note - 69) / 12), t, .22, 'triangle', .018 + energy * .035);
+
+      // A short melodic motif, varied by bar and genre, sits above the drums.
+      const melodicSlot = s % 4 === 2;
+      const melodicChance = p.mood === 'laidback' ? .48 : .72;
+      if (melodicSlot && energy > .2 && Math.random() < melodicChance * (build ? 1.2 : 1)) {
+        const step = (bar * 2 + Math.floor(s / 4) + (s === 14 ? 2 : 0)) % p.scale.length;
+        const octave = bar % 4 === 3 ? 24 : 12;
+        const note = p.root + octave + p.scale[step];
+        const wave = p.mood === 'aggressive' ? 'sawtooth' : 'triangle';
+        this.tone(midi(note), t, beat * (sub === 2 ? .32 : .22), wave, .018 + energy * .035, null, {
+          filter: 'lowpass', cutoff: p.mood === 'dark' ? 850 : 2200, sweep: p.mood === 'dark' ? 1500 : 4200
+        });
       }
-      if (bar % 4 === 3 && s === 15 && energy > .4) this.noise(t, .12, .035, 1800);
+
+      // A compact fill at the end of every fourth bar makes transitions audible.
+      if (bar % 4 === 3 && s >= 12 && sub === 0 && energy > .3) {
+        this.snare(t, .35 + energy * .25);
+      }
       this.step++;
-      this.nextTime += beat / 4;
+      this.nextTime += sixteenth;
     }
   }
+
+  getPlaybackTime() {
+    return this.mode === 'upload' && this.startedAt != null ? this.ctx.currentTime - this.startedAt : 0;
+  }
+
   stop() {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
-    if (this.source) { try { this.source.stop(); } catch {} this.source.disconnect(); this.source = null; }
+    if (this.source) {
+      try { this.source.stop(); } catch {}
+      this.source.disconnect();
+      this.source = null;
+    }
   }
 }
