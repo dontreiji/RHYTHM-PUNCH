@@ -34,3 +34,41 @@ test('empty analysis returns safe defaults', () => {
   assert.equal(result.bpm, 0);
   assert.deepEqual(result.beatTimes, []);
 });
+
+
+test('stress: long synthetic track remains playable at every difficulty', () => {
+  const duration = 180, bpm = 174, period = 60 / bpm, onsets = [];
+  for (let time = 0, i = 0; time < duration; time += period, i++) {
+    onsets.push({ time: Number(time.toFixed(4)), strength: i % 4 === 0 ? 1 : .35 });
+  }
+  for (const level of ['beginner', 'easy', 'normal', 'hard', 'expert']) {
+    const chart = generateChart({ bpm, duration, onsets }, level);
+    const report = evaluateChart(chart, duration);
+    assert.ok(chart.length > 0, level + ' generated no events');
+    assert.equal(report.impossibleIntervals, 0, level + ' has impossible intervals');
+    assert.ok(report.densityPer10 <= 4.5, level + ' exceeds density cap');
+    assert.ok(chart.every((event, i) => event.time >= 0 && event.time < duration &&
+      event.cueTime <= event.time && (i === 0 || event.time > chart[i - 1].time)),
+      level + ' has invalid ordering or cue timing');
+  }
+});
+
+test('stress: BPM and duration extremes remain safe', () => {
+  for (const bpm of [60, 75, 110, 180, 200]) {
+    for (const duration of [1, 10, 60, 300]) {
+      const chart = generateChart({ bpm, duration, onsets: [] }, 'expert');
+      assert.ok(chart.every(event => Number.isFinite(event.time) && event.time < duration));
+      assert.equal(evaluateChart(chart, duration).impossibleIntervals, 0);
+    }
+  }
+});
+
+test('stress: long envelope analysis avoids unsafe spread operations', () => {
+  const dt = .01, env = Array(36000).fill(.015);
+  for (let time = .2; time < 360; time += .5) {
+    const i = Math.round(time / dt); env[i] = .9; env[i + 1] = .2;
+  }
+  const result = analyzeEnvelope(env, dt);
+  assert.ok(result.bpm > 0);
+  assert.ok(result.beatTimes.length > 100);
+});
