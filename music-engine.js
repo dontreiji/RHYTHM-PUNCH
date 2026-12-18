@@ -91,41 +91,26 @@ export function generateChart(analysis, difficulty = 'normal', options = {}) {
   const bpm = Math.max(60, Math.min(200, analysis.bpm || options.fallbackBpm || 110));
   const duration = Math.max(0, options.duration ?? analysis.duration ?? 60);
   const period = 60 / bpm;
-  const onsets = [...(analysis.onsets || [])].sort((a, b) => a.time - b.time);
-  let onsetCursor = 0;
-  const onsetAt = t => {
-    while (onsetCursor + 1 < onsets.length && onsets[onsetCursor + 1].time <= t) onsetCursor++;
-    const before = onsets[onsetCursor];
-    const after = onsets[onsetCursor + 1];
-    if (!before) return after || { time: t, strength: 0 };
-    if (!after) return before;
-    return Math.abs(before.time - t) <= Math.abs(after.time - t) ? before : after;
-  };
-  const candidates = [];
-  const subdivisions = profile.subdivisions;
-  for (let beat = 0, t = 0; t < duration; beat++, t = beat * period) {
-    for (const div of subdivisions) {
-      const candidateTime = t + period / div * (div === 1 ? 0 : 0.5);
-      if (candidateTime >= duration) continue;
-      const onset = onsetAt(candidateTime);
-      const distance = Math.abs(onset.time - candidateTime);
-      const musicalAccent = onset.strength > 0 && distance < .12;
-      const rhythmicChance = ((beat * 17 + div * 31) % 100) / 100;
-      const choose = div === 1 ? rhythmicChance < profile.density : musicalAccent && rhythmicChance < profile.density * .75;
-      if (choose) candidates.push({ time: Number(candidateTime.toFixed(3)), strength: onset.strength, beat, subdivision: div });
-    }
-  }
+  const onsets = [...(analysis.onsets || [])]
+    .filter(o => Number.isFinite(o.time) && o.time >= 0 && o.time < duration && Number.isFinite(o.strength))
+    .sort((a, b) => a.time - b.time);
+  const strengths = onsets.map(o => o.strength).filter(v => v > 0).sort((a, b) => a - b);
+  const strengthFloor = strengths.length ? strengths[Math.floor((strengths.length - 1) * .20)] * .65 : Infinity;
   const chart = [];
-  let lastTime = -Infinity, lastType = '';
+  let lastTime = -Infinity;
   const maxCount = Math.ceil(duration / 10 * profile.maxPer10);
-  for (const c of candidates) {
-    if (chart.length >= maxCount || c.time - lastTime < profile.minGap) continue;
-    // Mostly punches; blocks are telegraphed and never require a simultaneous hand conflict.
-    const type = (c.beat % 4 === 3 && c.strength > 0) ? 'block' : 'punch';
-    const hand = type === 'block' ? (chart.length % 2 ? 'left' : 'right') : (chart.length % 2 ? 'right' : 'left');
-    chart.push({ time: c.time, type, hand, cueTime: Number(Math.max(0, c.time - (type === 'block' ? .72 : .22)).toFixed(3)), weight: c.strength });
-    lastTime = c.time;
-    lastType = type;
+  for (const onset of onsets) {
+    if (chart.length >= maxCount || onset.strength < strengthFloor || onset.time - lastTime < profile.minGap) continue;
+    const index = chart.length;
+    // Every fourth clear percussion hit becomes a block cue; all others are punches.
+    const type = index % 4 === 3 ? 'block' : 'punch';
+    const hand = type === 'block' ? (index % 2 ? 'left' : 'right') : (index % 2 ? 'right' : 'left');
+    chart.push({
+      time: Number(onset.time.toFixed(3)), type, hand,
+      cueTime: Number(Math.max(0, onset.time - (type === 'block' ? .72 : .22)).toFixed(3)),
+      weight: onset.strength
+    });
+    lastTime = onset.time;
   }
   return chart;
 }
