@@ -89,8 +89,8 @@ export function analyzeAudioBuffer(buffer, options = {}) {
   }
   const frameSeconds = hop / sampleRate;
   const result = analyzeEnvelope(envelope, frameSeconds, options);
-  const lowPeak = Math.max(1e-9, ...lowEnvelope);
-  const highPeak = Math.max(1e-9, ...highEnvelope);
+  const lowPeak = Math.max(1e-9, lowEnvelope.reduce((peak, value) => Math.max(peak, value), 0));
+  const highPeak = Math.max(1e-9, highEnvelope.reduce((peak, value) => Math.max(peak, value), 0));
   result.onsets = result.onsets.map(onset => {
     const index = Math.min(lowEnvelope.length - 1, Math.max(0, Math.round(onset.time / frameSeconds)));
     const lowStrength = lowEnvelope[index] / lowPeak;
