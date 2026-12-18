@@ -255,11 +255,12 @@ export class RhythmMusicPlayer {
       const progressionSet = p.mode === 'minor' ? MINOR_PROGRESSIONS : p.mode === 'dorian' ? DORIAN_PROGRESSIONS : MAJOR_PROGRESSIONS;
       const chordDegree = progressionSet[Math.floor(bar / 4) % progressionSet.length][bar % 4];
       const chordRoot = p.root + p.scale[chordDegree % 7];
-      const chordQuality = (p.mode === 'major' ? [0,3,4].includes(chordDegree) : p.mode === 'minor' ? [0,3,4].includes(chordDegree) : [0,3,4].includes(chordDegree)) ? 'minor' : 'major';
+      const minorDegrees = p.mode === 'major' ? [1,2,5] : [0,1,4];
+      const chordQuality = minorDegrees.includes(chordDegree) ? 'minor' : 'major';
       const root = chordRoot + (p.mood === 'aggressive' ? -12 : 0);
 
       // A stable four-bar progression anchors the bass and melody to the same key.
-      if (s === 0 && bar % 4 === 0) this.chord(t, chordRoot, chordQuality, beat * 15.5, energy);
+      if (s === 0) this.chord(t, chordRoot, chordQuality, beat * 3.8, energy);
 
       // Genre-specific kick patterns.
       let kick = false;
