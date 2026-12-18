@@ -67,20 +67,18 @@ export function analyzeAudioBuffer(buffer, options = {}) {
   const window = options.windowSize ?? 2048;
   const length = Math.max(0, buffer.length - window);
   const envelope = [], lowEnvelope = [], highEnvelope = [];
-  const lowStates = Array(channelCount).fill(0);
   const alpha = 1 - Math.exp(-2 * Math.PI * 180 / sampleRate);
   for (let start = 0; start < length; start += hop) {
     let sum = 0, lowSum = 0, highSum = 0;
     for (let channel = 0; channel < channelCount; channel++) {
       const data = buffer.getChannelData(channel);
-      let low = lowStates[channel];
+      let low = 0;
       for (let j = 0; j < window; j++) {
         const x = data[start + j] || 0;
         low += alpha * (x - low);
         const high = x - low;
         sum += x * x; lowSum += low * low; highSum += high * high;
       }
-      lowStates[channel] = low;
     }
     const divisor = window * channelCount;
     envelope.push(Math.sqrt(sum / divisor));
