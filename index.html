@@ -109,7 +109,7 @@ async function startGame(){
   }
   state='playing';
   score=0;combo=0;hp=100;heat=0;heatActive=0;$('heatActive').classList.remove('on');beatIndex=0;beatTimer=0;lastBeat=performance.now()/1000;beatCueArmed=false;activeThreat=null;
-  enemyAttack=0;pendingHit=false;blockCueLife=0;events=[];activeChartCue=null;activeChartCueUsed=false;musicCueCursor=0;$('punchString').style.display='none';musicCueChart=musicPlayer.chart.slice().sort((a,b)=>a.cueTime-b.cueTime);
+  enemyAttack=0;pendingHit=false;blockCueLife=0;events=[];activeChartCue=null;activeChartCueUsed=false;musicCueCursor=0;$('punchString').style.display='none';musicCueChart=musicPlayer.chart.slice().sort((a,b)=>a.time-b.time);musicCueChart.forEach((event,i)=>{event.cueTime=Math.max(event.cueTime||0,i?musicCueChart[i-1].time+.22:0)});
   sessionCoins=0;sessionTime=0;nextSpawn=.7;musicChartCursor=0;
   bossSpawned=false;bossDefeated=false;
   for(const e of enemies)scene.remove(e.group);
