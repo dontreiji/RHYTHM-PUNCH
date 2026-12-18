@@ -126,7 +126,7 @@ export class RhythmMusicPlayer {
         const note = phraseNotes[Math.min(phraseNotes.length - 1, Math.floor(slot * phraseNotes.length / 7))];
         if (chart.length && note.time - chart[chart.length - 1].time < .16) continue;
         chart.push({ time: note.time, type: note.type, hand: chart.length % 2 ? 'right' : 'left',
-          cueTime: Number(Math.max(0, note.time - (note.type === 'block' ? .72 : .22)).toFixed(3)),
+          cueTime: Number(Math.max(0, note.time - (note.type === 'block' ? 1.65 : 1.35)).toFixed(3)),
           weight: note.weight });
       }
     }
