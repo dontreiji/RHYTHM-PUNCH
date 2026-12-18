@@ -1,15 +1,15 @@
 import { analyzeAudioBuffer, generateChart, evaluateChart } from './music-engine.js';
 
 const GENRES = {
-  edm:       { bpm: 126, root: 45, scale: [0,2,4,5,7,9,11], mode: 'major', kick: 'four', snare: 'backbeat', hat: 'bright', bass: 'pulse', mood: 'bright', lead: 'sine' },
-  dubstep:   { bpm: 140, root: 38, scale: [0,2,3,5,7,8,10], mode: 'minor', kick: 'half', snare: 'half', hat: 'sparse', bass: 'wobble', mood: 'dark', lead: 'triangle' },
-  metal:     { bpm: 148, root: 40, scale: [0,2,3,5,7,8,10], mode: 'minor', kick: 'metal', snare: 'backbeat', hat: 'metal', bass: 'riff', mood: 'aggressive', lead: 'sawtooth' },
-  rock:      { bpm: 118, root: 43, scale: [0,2,4,5,7,9,11], mode: 'major', kick: 'rock', snare: 'backbeat', hat: 'rock', bass: 'riff', mood: 'warm', lead: 'triangle' },
-  dnb:       { bpm: 174, root: 38, scale: [0,2,3,5,7,8,10], mode: 'minor', kick: 'break', snare: 'break', hat: 'fast', bass: 'rolling', mood: 'fast', lead: 'sine' },
-  techno:    { bpm: 128, root: 41, scale: [0,2,3,5,7,9,10], mode: 'dorian', kick: 'four', snare: 'clap', hat: 'techno', bass: 'pulse', mood: 'hypnotic', lead: 'sine' },
-  hiphop:    { bpm: 92, root: 40, scale: [0,2,3,5,7,8,10], mode: 'minor', kick: 'hiphop', snare: 'backbeat', hat: 'swing', bass: 'hiphop', mood: 'laidback', lead: 'sine' },
+  edm:       { bpm: 126, root: 45, scale: [0,2,4,5,7,9,11], mode: 'major', kick: 'four', snare: 'backbeat', hat: 'bright', bass: 'pulse', mood: 'bright', lead: 'supersaw', pad: 'lush', kit: 'edm' },
+  dubstep:   { bpm: 140, root: 38, scale: [0,2,3,5,7,8,10], mode: 'minor', kick: 'half', snare: 'half', hat: 'sparse', bass: 'wobble', mood: 'dark', lead: 'growl', pad: 'dark', kit: 'dubstep' },
+  metal:     { bpm: 148, root: 40, scale: [0,2,3,5,7,8,10], mode: 'minor', kick: 'metal', snare: 'backbeat', hat: 'metal', bass: 'riff', mood: 'aggressive', lead: 'guitar', pad: 'none', kit: 'metal' },
+  rock:      { bpm: 118, root: 43, scale: [0,2,4,5,7,9,11], mode: 'major', kick: 'rock', snare: 'backbeat', hat: 'rock', bass: 'riff', mood: 'warm', lead: 'guitar', pad: 'warm', kit: 'rock' },
+  dnb:       { bpm: 174, root: 38, scale: [0,2,3,5,7,8,10], mode: 'minor', kick: 'break', snare: 'break', hat: 'fast', bass: 'rolling', mood: 'fast', lead: 'liquid', pad: 'airy', kit: 'dnb' },
+  techno:    { bpm: 128, root: 41, scale: [0,2,3,5,7,9,10], mode: 'dorian', kick: 'four', snare: 'clap', hat: 'techno', bass: 'pulse', mood: 'hypnotic', lead: 'pluck', pad: 'analog', kit: 'techno' },
+  hiphop:    { bpm: 92, root: 40, scale: [0,2,3,5,7,8,10], mode: 'minor', kick: 'hiphop', snare: 'backbeat', hat: 'swing', bass: 'hiphop', mood: 'laidback', lead: 'keys', pad: 'rhodes', kit: 'hiphop' },
   phonk:     { bpm: 132, root: 38, scale: [0,2,3,5,7,8,10], mode: 'minor', kick: 'phonk', snare: 'backbeat', hat: 'swing', bass: 'phonk', mood: 'dark', lead: 'cowbell', pad: 'none', kit: 'phonk' },
-  synthwave: { bpm: 108, root: 45, scale: [0,2,4,5,7,9,11], mode: 'major', kick: 'four', snare: 'backbeat', hat: 'retro', bass: 'pulse', mood: 'retro', lead: 'triangle' }
+  synthwave: { bpm: 108, root: 45, scale: [0,2,4,5,7,9,11], mode: 'major', kick: 'four', snare: 'backbeat', hat: 'retro', bass: 'pulse', mood: 'retro', lead: 'retro', pad: 'retro', kit: 'synthwave' }
 };
 
 const MAJOR_PROGRESSIONS = [[0,4,5,3],[0,3,4,4],[0,5,3,4],[0,4,3,5]];
