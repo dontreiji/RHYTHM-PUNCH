@@ -72,3 +72,19 @@ test('stress: long envelope analysis avoids unsafe spread operations', () => {
   assert.ok(result.bpm > 0);
   assert.ok(result.beatTimes.length > 100);
 });
+
+
+test('chart events must match detected percussive onsets, never invented grid beats', () => {
+  const onsets = [0.11, 0.62, 1.14, 1.66, 2.19, 2.71].map((time, i) => ({ time, strength: 1 - i * .04 }));
+  const chart = generateChart({ bpm: 120, duration: 3, onsets }, 'expert');
+  assert.ok(chart.length > 0);
+  for (const event of chart) {
+    assert.ok(onsets.some(onset => Math.abs(onset.time - event.time) <= .001),
+      'event must be placed on an actual detected transient');
+  }
+});
+
+test('chart remains empty when there are no detected percussion transients', () => {
+  const chart = generateChart({ bpm: 120, duration: 20, onsets: [] }, 'normal');
+  assert.equal(chart.length, 0);
+});
