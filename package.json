@@ -2,5 +2,6 @@
   "name": "rhythm-punch",
   "private": true,
   "type": "module",
-  "scripts": { "test:music": "node --test music-engine.test.js" }
+  "scripts": { "test:music": "node --test music-engine.test.js",
+    "check:game": "node scripts/check-game-syntax.mjs" }
 }
