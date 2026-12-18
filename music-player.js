@@ -68,6 +68,7 @@ export class RhythmMusicPlayer {
     this.intensity = clamp(Number(intensity), 15, 100) / 100;
     this.step = 0;
     this.nextTime = this.ctx.currentTime + .12;
+    this.startedAt = this.nextTime;
     this.bar = 0;
     this.noiseBuffer = this.makeNoiseBuffer();
     this.distortion = this.makeDistortionCurve();
@@ -205,13 +206,14 @@ export class RhythmMusicPlayer {
       const arrangement = bar % 8;
       const build = arrangement === 6 || arrangement === 7;
       const drop = arrangement === 0 || arrangement === 4;
-      const chordOffset = PROGRESSIONS[Math.floor(bar / 8) % PROGRESSIONS.length][bar % 4];
+      const progressionSet = p.scale.includes(3) ? MINOR_PROGRESSIONS : MAJOR_PROGRESSIONS;
+      const chordOffset = progressionSet[Math.floor(bar / 8) % progressionSet.length][bar % 4];
       const root = p.root + chordOffset + (p.mood === 'aggressive' ? -12 : 0);
       const minor = p.scale.includes(3);
 
       // Four-bar harmony gives the loop a recognizable musical direction.
       if (s === 0 && (bar % 2 === 0 || bar % 8 === 0)) {
-        this.chord(t, root, chordQuality, beat * 3.8, energy);
+        this.chord(t, root, p.scale.includes(3) ? 'minor' : 'major', beat * 3.8, energy);
       }
 
       // Genre-specific kick patterns.
@@ -281,7 +283,7 @@ export class RhythmMusicPlayer {
   }
 
   getPlaybackTime() {
-    return this.mode === 'upload' && this.startedAt != null ? this.ctx.currentTime - this.startedAt : 0;
+    return this.startedAt != null ? Math.max(0, this.ctx.currentTime - this.startedAt) : 0;
   }
 
   stop() {
