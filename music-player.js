@@ -99,7 +99,17 @@ export class RhythmMusicPlayer {
       if (p.snare === 'backbeat' || p.snare === 'clap') snare = sub === 0 && (beatNo === 1 || beatNo === 3);
       if (p.snare === 'half') snare = sub === 0 && beatNo === 2;
       if (p.snare === 'break') snare = (sub === 0 && (beatNo === 1 || beatNo === 3)) || s === 7;
-      if (kick || snare) candidates.push({ step, time: Number((step * sixteenth).toFixed(3)), type: kick ? 'punch' : 'block', weight: kick ? 1 : .75 });
+      if (kick || snare) {
+        // Gameplay follows the drum part: low kick = punch, high snare = block.
+        // When both land on the same instant, prioritize the snare so the player
+        // receives one clear, playable instruction instead of two simultaneous inputs.
+        const type = snare ? 'block' : 'punch';
+        candidates.push({
+          step, time: Number((step * sixteenth).toFixed(3)), type,
+          instrument: snare ? 'snare' : 'kick',
+          weight: snare ? .75 : 1
+        });
+      }
     }
 
     // Build varied three-hit motifs across each four-bar phrase; every event is still a real kick/snare.
