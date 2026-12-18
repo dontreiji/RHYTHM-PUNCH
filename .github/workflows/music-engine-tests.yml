@@ -13,3 +13,4 @@ jobs:
         with:
           node-version: 20
       - run: npm run test:music
+      - run: npm run check:game
