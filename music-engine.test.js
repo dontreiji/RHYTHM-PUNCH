@@ -96,12 +96,26 @@ test('generated chart distributes percussion events across the whole finite stag
   player.bpm = 120;
   player.profile = { kick: 'four', snare: 'backbeat' };
   const chart = player.createGeneratedChart(90);
-  assert.ok(chart.length > 45);
+  assert.ok(chart.length >= 18 && chart.length <= 45, 'chart should be sparse, not a hit on every percussion beat');
   assert.ok(chart.some(event => event.time < 10));
   assert.ok(chart.some(event => event.time > 75));
   assert.ok(chart.every(event => event.time < 90 && (event.type === 'punch' || event.type === 'block')));
   for (let start = 0; start < 90; start += 1) {
     const inWindow = chart.filter(event => event.time >= start && event.time < start + 10);
-    assert.ok(inWindow.length <= 6, 'more than six enemy cues in a ten-second window');
+    assert.ok(inWindow.length <= 5, 'too many enemy cues in a ten-second window');
   }
+});
+
+
+test('generated chart creates short irregular motifs with rests', () => {
+  const player = new RhythmMusicPlayer({}, {});
+  player.bpm = 120;
+  player.profile = { kick: 'four', snare: 'backbeat' };
+  const chart = player.createGeneratedChart(90);
+  assert.ok(chart.length > 0);
+  assert.ok(chart.length < 45, 'generated chart should not follow every kick and snare');
+  const gaps = chart.slice(1).map((event, i) => event.time - chart[i].time);
+  assert.ok(gaps.some(gap => gap < .65), 'expected at least one short combo');
+  assert.ok(gaps.some(gap => gap > 1.1), 'expected deliberate rests between motifs');
+  assert.ok(chart.every(event => event.type === 'punch' || event.type === 'block'));
 });
