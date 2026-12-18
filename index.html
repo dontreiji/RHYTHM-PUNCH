@@ -108,7 +108,7 @@ async function startGame(){
   }
   state='playing';
   score=0;combo=0;hp=100;heat=0;heatActive=0;$('heatActive').classList.remove('on');beatIndex=0;beatTimer=0;lastBeat=performance.now()/1000;beatCueArmed=false;activeThreat=null;
-  enemyAttack=0;pendingHit=false;blockCueLife=0;events=[];activeChartCue=null;activeChartCueUsed=false;musicCueCursor=0;
+  enemyAttack=0;pendingHit=false;blockCueLife=0;events=[];activeChartCue=null;activeChartCueUsed=false;musicCueCursor=0;musicCueChart=musicPlayer.chart.slice().sort((a,b)=>a.cueTime-b.cueTime);
   sessionCoins=0;sessionTime=0;nextSpawn=.7;musicChartCursor=0;
   bossSpawned=false;bossDefeated=false;
   for(const e of enemies)scene.remove(e.group);
@@ -194,8 +194,8 @@ $('shopButton').onclick=()=>{renderShop();$('shopPanel').classList.remove('hidde
 $('modeLabel').textContent='TRAINING ARENA / KEYBOARD';
 function updateAiBpm(){const base=Number($('bpm').value)||110;const shift=Number($('bpmShift').value)||0;const effective=Math.max(75,Math.min(180,base+shift));$('bpmShiftValue').textContent=(shift>0?'+':'')+shift+' BPM';$('aiBpmResult').textContent='BPM FINAL: '+effective+(effective!==base+shift?' · LIMITE APLICADO':'');}
 $('bpmShift').addEventListener('input',updateAiBpm);$('bpm').addEventListener('input',updateAiBpm);updateAiBpm();
-let musicChartCursor=0,musicCueCursor=0,activeChartCue=null,activeChartCueUsed=false;let lastFrame=0,cueNowShown=false,cueTargetBeat=-1;function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-lastFrame)/1000,.05)||0;lastFrame=now;anim+=dt;punchCooldown.L=Math.max(0,punchCooldown.L-dt);punchCooldown.R=Math.max(0,punchCooldown.R-dt);cueLife=Math.max(0,cueLife-dt);blockCueLife=Math.max(0,blockCueLife-dt);if(state==='playing'){sessionTime+=dt;const beat=60/bpm;const musicTime=musicPlayer?musicPlayer.getPlaybackTime():sessionTime;if(musicTime>=stageDuration){stopGame()}else{const beatPosition=musicTime+beatPhase;const currentBeat=Math.floor(beatPosition/beat);beatTimer=beatPosition-currentBeat*beat;if(currentBeat!==beatIndex){beatIndex=currentBeat;cueLife=0;beatCueArmed=false;cueNowShown=false;}
-const chartForCue=musicPlayer?musicPlayer.chart:[];
+let musicChartCursor=0,musicCueCursor=0,musicCueChart=[],activeChartCue=null,activeChartCueUsed=false;let lastFrame=0,cueNowShown=false,cueTargetBeat=-1;function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-lastFrame)/1000,.05)||0;lastFrame=now;anim+=dt;punchCooldown.L=Math.max(0,punchCooldown.L-dt);punchCooldown.R=Math.max(0,punchCooldown.R-dt);cueLife=Math.max(0,cueLife-dt);blockCueLife=Math.max(0,blockCueLife-dt);if(state==='playing'){sessionTime+=dt;const beat=60/bpm;const musicTime=musicPlayer?musicPlayer.getPlaybackTime():sessionTime;if(musicTime>=stageDuration){stopGame()}else{const beatPosition=musicTime+beatPhase;const currentBeat=Math.floor(beatPosition/beat);beatTimer=beatPosition-currentBeat*beat;if(currentBeat!==beatIndex){beatIndex=currentBeat;cueLife=0;beatCueArmed=false;cueNowShown=false;}
+const chartForCue=musicCueChart;
 while(musicCueCursor<chartForCue.length&&chartForCue[musicCueCursor].cueTime<=musicTime){
  activeChartCue=chartForCue[musicCueCursor++];activeChartCueUsed=false;
  if(activeChartCue.type==='punch'){
