@@ -204,8 +204,8 @@ export class RhythmMusicPlayer {
       const arrangement = bar % 8;
       const build = arrangement === 6 || arrangement === 7;
       const drop = arrangement === 0 || arrangement === 4;
-      const chordIndex = PROGRESSIONS[Math.floor(bar / 8) % PROGRESSIONS.length][bar % 4];
-      const root = p.root + [0,5,3,4][chordIndex] + (p.mood === 'aggressive' ? -12 : 0);
+      const chordOffset = PROGRESSIONS[Math.floor(bar / 8) % PROGRESSIONS.length][bar % 4];
+      const root = p.root + chordOffset + (p.mood === 'aggressive' ? -12 : 0);
       const minor = p.scale.includes(3);
 
       // Four-bar harmony gives the loop a recognizable musical direction.
