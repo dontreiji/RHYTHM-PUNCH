@@ -83,39 +83,44 @@ export class RhythmMusicPlayer {
 
   createGeneratedChart(duration) {
     const beat = 60 / this.bpm, sixteenth = beat / 4, p = this.profile;
-    const chart = [];
-    let lastTime = -Infinity;
-    const maxCount = Math.ceil(duration / 10 * 6.5);
+    const candidates = [];
     const steps = Math.ceil(duration / sixteenth);
-    for (let step = 0; step < steps && chart.length < maxCount; step++) {
+    for (let step = 0; step < steps; step++) {
       const s = step % 16, beatNo = Math.floor(s / 4), sub = s % 4;
+      const bar = Math.floor(step / 16);
       let kick = false, snare = false;
       if (p.kick === 'four') kick = sub === 0;
       if (p.kick === 'half') kick = sub === 0 && (beatNo === 0 || beatNo === 2);
-      if (p.kick === 'metal') kick = sub === 0 && (beatNo === 0 || beatNo === 2 || (beatNo === 3 && Math.floor(step / 16) % 2));
-      if (p.kick === 'rock') kick = sub === 0 && (beatNo === 0 || beatNo === 2 || (beatNo === 3 && Math.floor(step / 16) % 2));
-      if (p.kick === 'break') kick = (sub === 0 && (beatNo === 0 || beatNo === 2)) || (s === 10 && Math.floor(step / 16) % 2 === 0);
-      if (p.kick === 'hiphop') kick = sub === 0 && (beatNo === 0 || (beatNo === 2 && Math.floor(step / 16) % 2 === 0) || (beatNo === 3 && Math.floor(step / 16) % 4 === 3));
+      if (p.kick === 'metal' || p.kick === 'rock') kick = sub === 0 && (beatNo === 0 || beatNo === 2 || (beatNo === 3 && bar % 2));
+      if (p.kick === 'break') kick = (sub === 0 && (beatNo === 0 || beatNo === 2)) || (s === 10 && bar % 2 === 0);
+      if (p.kick === 'hiphop') kick = sub === 0 && (beatNo === 0 || (beatNo === 2 && bar % 2 === 0) || (beatNo === 3 && bar % 4 === 3));
       if (p.kick === 'phonk') kick = (sub === 0 && (beatNo === 0 || beatNo === 2)) || s === 11;
       if (p.snare === 'backbeat' || p.snare === 'clap') snare = sub === 0 && (beatNo === 1 || beatNo === 3);
       if (p.snare === 'half') snare = sub === 0 && beatNo === 2;
       if (p.snare === 'break') snare = (sub === 0 && (beatNo === 1 || beatNo === 3)) || s === 7;
-      if (!kick && !snare) continue;
-      const time = Number((step * sixteenth).toFixed(3));
-      if (time - lastTime < .22) continue;
-      let recentCount = 0;
-      for (let i = chart.length - 1; i >= 0 && time - chart[i].time < 10; i--) recentCount++;
-      if (recentCount >= 6) continue;
-      const type = kick ? 'punch' : 'block';
-      const index = chart.length;
-      chart.push({ time, type, hand: index % 2 ? 'right' : 'left',
-        cueTime: Number(Math.max(0, time - (type === 'block' ? .72 : .22)).toFixed(3)),
-        weight: kick ? 1 : .75 });
-      lastTime = time;
+      if (kick || snare) candidates.push({ step, time: Number((step * sixteenth).toFixed(3)), type: kick ? 'punch' : 'block', weight: kick ? 1 : .75 });
     }
-    return chart;
-  }
 
+    // Build varied three-hit motifs across each four-bar phrase; every event is still a real kick/snare.
+    const phraseSteps = 16 * 4;
+    const motifs = [[0, 1, 5], [0, 4, 5], [1, 2, 6], [0, 3, 4]];
+    const chart = [];
+    const phraseCount = Math.ceil(steps / phraseSteps);
+    for (let phrase = 0; phrase < phraseCount; phrase++) {
+      const start = phrase * phraseSteps;
+      const phraseNotes = candidates.filter(note => note.step >= start && note.step < start + phraseSteps);
+      const motif = motifs[phrase % motifs.length];
+      for (const slot of motif) {
+        if (!phraseNotes.length) continue;
+        const note = phraseNotes[Math.min(phraseNotes.length - 1, Math.floor(slot * phraseNotes.length / 7))];
+        if (chart.length && note.time - chart[chart.length - 1].time < .16) continue;
+        chart.push({ time: note.time, type: note.type, hand: chart.length % 2 ? 'right' : 'left',
+          cueTime: Number(Math.max(0, note.time - (note.type === 'block' ? .72 : .22)).toFixed(3)),
+          weight: note.weight });
+      }
+    }
+    return chart.sort((a, b) => a.time - b.time);
+  }
   makeNoiseBuffer() {
     const buffer = this.ctx.createBuffer(1, this.ctx.sampleRate, this.ctx.sampleRate);
     const data = buffer.getChannelData(0);
