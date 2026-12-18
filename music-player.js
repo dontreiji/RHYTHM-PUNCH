@@ -103,7 +103,7 @@ export class RhythmMusicPlayer {
 
     // Build varied three-hit motifs across each four-bar phrase; every event is still a real kick/snare.
     const phraseSteps = 16 * 4;
-    const motifs = [[0, 1, 5], [0, 4, 5], [1, 2, 6], [0, 3, 4]];
+    const motifs = [[0, 1], [0, 4], [1, 2], [0, 5, 6]];
     const chart = [];
     const phraseCount = Math.ceil(steps / phraseSteps);
     for (let phrase = 0; phrase < phraseCount; phrase++) {
