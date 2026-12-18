@@ -23,7 +23,8 @@ export function analyzeEnvelope(envelope, frameSeconds, options = {}) {
   const novelty = smooth.map((v, i) => Math.max(0, v - (smooth[i - 1] ?? v)));
   const sorted = [...novelty].sort((a, b) => a - b);
   const baseline = sorted[Math.floor(sorted.length * .65)] ?? 0;
-  const peak = Math.max(...novelty, 0);
+  let peak = 0;
+  for (let i = 0; i < novelty.length; i++) if (novelty[i] > peak) peak = novelty[i];
   const threshold = Math.max(baseline * 1.65, peak * .10, 1e-7);
   const raw = [];
   let last = -Infinity;
@@ -90,8 +91,16 @@ export function generateChart(analysis, difficulty = 'normal', options = {}) {
   const bpm = Math.max(60, Math.min(200, analysis.bpm || options.fallbackBpm || 110));
   const duration = Math.max(0, options.duration ?? analysis.duration ?? 60);
   const period = 60 / bpm;
-  const onsets = analysis.onsets || [];
-  const onsetAt = t => onsets.reduce((best, o) => Math.abs(o.time - t) < Math.abs(best.time - t) ? o : best, { time: t, strength: 0 });
+  const onsets = [...(analysis.onsets || [])].sort((a, b) => a.time - b.time);
+  let onsetCursor = 0;
+  const onsetAt = t => {
+    while (onsetCursor + 1 < onsets.length && onsets[onsetCursor + 1].time <= t) onsetCursor++;
+    const before = onsets[onsetCursor];
+    const after = onsets[onsetCursor + 1];
+    if (!before) return after || { time: t, strength: 0 };
+    if (!after) return before;
+    return Math.abs(before.time - t) <= Math.abs(after.time - t) ? before : after;
+  };
   const candidates = [];
   const subdivisions = profile.subdivisions;
   for (let beat = 0, t = 0; t < duration; beat++, t = beat * period) {
