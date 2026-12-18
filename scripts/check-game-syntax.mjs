@@ -5,6 +5,10 @@ import { spawnSync } from 'node:child_process';
 const html = readFileSync('index.html', 'utf8');
 const match = html.match(/<script type="module">([\s\S]*?)<\/script>/);
 if (!match) throw new Error('Inline game module was not found in index.html');
+const ids = new Set([...html.matchAll(/\\bid=["']([^"']+)["']/g)].map(match => match[1]));
+const referenced = [...match[1].matchAll(/\\$\\(['"]([^'"]+)['"]\\)/g)].map(match => match[1]);
+const missing = [...new Set(referenced.filter(id => !ids.has(id)))];
+if (missing.length) throw new Error('Missing DOM element IDs: ' + missing.join(', '));
 const temp = join(tmpdir(), 'rhythm-punch-inline-check.mjs');
 writeFileSync(temp, match[1]);
 try {
