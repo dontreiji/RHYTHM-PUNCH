@@ -112,23 +112,24 @@ export class RhythmMusicPlayer {
       }
     }
 
-    // Build varied three-hit motifs across each four-bar phrase; every event is still a real kick/snare.
-    const phraseSteps = 16 * 4;
-    const motifs = [[0, 1], [0, 4], [1, 2], [0, 5, 6]];
+    // Every audible kick/snare event becomes a gameplay action; no motif thinning.
+    // A simultaneous kick+snare is represented by one clear snare block cue.
     const chart = [];
-    const phraseCount = Math.ceil(steps / phraseSteps);
-    for (let phrase = 0; phrase < phraseCount; phrase++) {
-      const start = phrase * phraseSteps;
-      const phraseNotes = candidates.filter(note => note.step >= start && note.step < start + phraseSteps);
-      const motif = motifs[phrase % motifs.length];
-      for (const slot of motif) {
-        if (!phraseNotes.length) continue;
-        const note = phraseNotes[Math.min(phraseNotes.length - 1, Math.floor(slot * phraseNotes.length / 7))];
-        if (chart.length && note.time - chart[chart.length - 1].time < .16) continue;
-        chart.push({ time: note.time, type: note.type, hand: chart.length % 2 ? 'right' : 'left',
-          cueTime: Number(Math.max(0, note.time - (note.type === 'block' ? 1.65 : 1.35)).toFixed(3)),
-          weight: note.weight });
+    for (const note of candidates) {
+      if (chart.length && note.time - chart[chart.length - 1].time < .075) {
+        const previous = chart[chart.length - 1];
+        if (note.type === 'block' && previous.type !== 'block') {
+          previous.type = 'block'; previous.instrument = 'snare'; previous.weight = note.weight;
+          previous.cueTime = Number(Math.max(0, previous.time - 1.65).toFixed(3));
+        }
+        continue;
       }
+      const hand = chart.length % 2 ? 'right' : 'left';
+      chart.push({
+        time: note.time, type: note.type, hand, instrument: note.instrument,
+        cueTime: Number(Math.max(0, note.time - (note.type === 'block' ? 1.65 : 1.35)).toFixed(3)),
+        weight: note.weight
+      });
     }
     return chart.sort((a, b) => a.time - b.time);
   }
