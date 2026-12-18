@@ -1,19 +1,20 @@
 import { analyzeAudioBuffer, generateChart, evaluateChart } from './music-engine.js';
 
 const GENRES = {
-  edm:       { bpm: 126, root: 45, scale: [0,2,4,7,9], kick: 'four', snare: 'backbeat', hat: 'bright', bass: 'pulse', mood: 'bright' },
-  dubstep:   { bpm: 140, root: 38, scale: [0,3,5,7,10], kick: 'half', snare: 'half', hat: 'sparse', bass: 'wobble', mood: 'dark' },
-  metal:     { bpm: 148, root: 40, scale: [0,3,5,7,10], kick: 'metal', snare: 'backbeat', hat: 'metal', bass: 'riff', mood: 'aggressive' },
-  rock:      { bpm: 118, root: 43, scale: [0,2,4,7,9], kick: 'rock', snare: 'backbeat', hat: 'rock', bass: 'riff', mood: 'warm' },
-  dnb:       { bpm: 174, root: 38, scale: [0,3,5,7,10], kick: 'break', snare: 'break', hat: 'fast', bass: 'rolling', mood: 'fast' },
-  techno:    { bpm: 128, root: 41, scale: [0,2,3,7,9], kick: 'four', snare: 'clap', hat: 'techno', bass: 'pulse', mood: 'hypnotic' },
-  hiphop:    { bpm: 92, root: 40, scale: [0,3,5,7,10], kick: 'hiphop', snare: 'backbeat', hat: 'swing', bass: 'hiphop', mood: 'laidback' },
-  phonk:     { bpm: 132, root: 38, scale: [0,3,5,7,10], kick: 'phonk', snare: 'backbeat', hat: 'swing', bass: 'phonk', mood: 'dark' },
-  synthwave: { bpm: 108, root: 45, scale: [0,2,4,7,9], kick: 'four', snare: 'backbeat', hat: 'retro', bass: 'pulse', mood: 'retro' }
+  edm:       { bpm: 126, root: 45, scale: [0,2,4,5,7,9,11], mode: 'major', kick: 'four', snare: 'backbeat', hat: 'bright', bass: 'pulse', mood: 'bright', lead: 'sine' },
+  dubstep:   { bpm: 140, root: 38, scale: [0,2,3,5,7,8,10], mode: 'minor', kick: 'half', snare: 'half', hat: 'sparse', bass: 'wobble', mood: 'dark', lead: 'triangle' },
+  metal:     { bpm: 148, root: 40, scale: [0,2,3,5,7,8,10], mode: 'minor', kick: 'metal', snare: 'backbeat', hat: 'metal', bass: 'riff', mood: 'aggressive', lead: 'sawtooth' },
+  rock:      { bpm: 118, root: 43, scale: [0,2,4,5,7,9,11], mode: 'major', kick: 'rock', snare: 'backbeat', hat: 'rock', bass: 'riff', mood: 'warm', lead: 'triangle' },
+  dnb:       { bpm: 174, root: 38, scale: [0,2,3,5,7,8,10], mode: 'minor', kick: 'break', snare: 'break', hat: 'fast', bass: 'rolling', mood: 'fast', lead: 'sine' },
+  techno:    { bpm: 128, root: 41, scale: [0,2,3,5,7,9,10], mode: 'dorian', kick: 'four', snare: 'clap', hat: 'techno', bass: 'pulse', mood: 'hypnotic', lead: 'sine' },
+  hiphop:    { bpm: 92, root: 40, scale: [0,2,3,5,7,8,10], mode: 'minor', kick: 'hiphop', snare: 'backbeat', hat: 'swing', bass: 'hiphop', mood: 'laidback', lead: 'sine' },
+  phonk:     { bpm: 132, root: 38, scale: [0,2,3,5,7,8,10], mode: 'minor', kick: 'phonk', snare: 'backbeat', hat: 'swing', bass: 'phonk', mood: 'dark', lead: 'triangle' },
+  synthwave: { bpm: 108, root: 45, scale: [0,2,4,5,7,9,11], mode: 'major', kick: 'four', snare: 'backbeat', hat: 'retro', bass: 'pulse', mood: 'retro', lead: 'triangle' }
 };
 
-const MAJOR_PROGRESSIONS = [[0,5,9,7],[0,7,5,9],[0,9,5,7],[0,5,7,0]];
-const MINOR_PROGRESSIONS = [[0,8,3,10],[0,10,5,8],[0,5,8,3],[0,3,10,8]];
+const MAJOR_PROGRESSIONS = [[0,4,5,3],[0,3,4,4],[0,5,3,4],[0,4,3,5]];
+const MINOR_PROGRESSIONS = [[0,5,2,6],[0,6,5,6],[0,3,6,5],[0,5,6,2]];
+const DORIAN_PROGRESSIONS = [[0,3,4,0],[0,4,3,4],[0,3,6,4]];
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const midi = n => 440 * Math.pow(2, (n - 69) / 12);
 
@@ -216,11 +217,11 @@ export class RhythmMusicPlayer {
   bass(note, time, duration, style) {
     const f = midi(note);
     if (style === 'wobble') {
-      this.tone(f, time, duration, 'sawtooth', .085, f * .985, { filter: 'lowpass', cutoff: 180, sweep: 1150, drive: true });
-      this.tone(f / 2, time, duration * .8, 'sine', .07, f / 2);
+      this.tone(f, time, duration, 'triangle', .055, f * .995, { filter: 'lowpass', cutoff: 150, sweep: 520 });
+      this.tone(f / 2, time, duration * .8, 'sine', .055, f / 2);
     } else if (style === 'riff' || style === 'phonk') {
-      this.tone(f, time, duration, 'sawtooth', .052, f * .99, { filter: 'lowpass', cutoff: 420, sweep: 900, drive: true });
-      this.tone(f / 2, time, duration * .85, 'triangle', .045);
+      this.tone(f, time, duration, 'triangle', .045, f * .995, { filter: 'lowpass', cutoff: 300, sweep: 720 });
+      this.tone(f / 2, time, duration * .85, 'sine', .04);
     } else {
       this.tone(f, time, duration, 'sawtooth', .055, null, { filter: 'lowpass', cutoff: 260, sweep: 680 });
       this.tone(f / 2, time, duration * .9, 'sine', .065);
@@ -228,11 +229,11 @@ export class RhythmMusicPlayer {
   }
 
   chord(time, root, quality, duration, energy) {
-    const intervals = quality === 'minor' ? [0,3,7,10] : [0,4,7,11];
-    const padGain = .012 + energy * .012;
+    const intervals = quality === 'minor' ? [0,3,7] : [0,4,7];
+    const padGain = .009 + energy * .008;
     for (const interval of intervals) {
       const note = root + 12 + interval;
-      this.tone(midi(note), time, duration, 'triangle', padGain, null, { filter: 'lowpass', cutoff: 900, sweep: 1700, attack: .12 });
+      this.tone(midi(note), time, duration, 'sine', padGain, null, { filter: 'lowpass', cutoff: 720, sweep: 1250, attack: .18 });
     }
   }
 
@@ -251,15 +252,14 @@ export class RhythmMusicPlayer {
       const arrangement = bar % 8;
       const build = arrangement === 6 || arrangement === 7;
       const drop = arrangement === 0 || arrangement === 4;
-      const progressionSet = p.scale.includes(3) ? MINOR_PROGRESSIONS : MAJOR_PROGRESSIONS;
-      const chordOffset = progressionSet[Math.floor(bar / 8) % progressionSet.length][bar % 4];
-      const root = p.root + chordOffset + (p.mood === 'aggressive' ? -12 : 0);
-      const minor = p.scale.includes(3);
+      const progressionSet = p.mode === 'minor' ? MINOR_PROGRESSIONS : p.mode === 'dorian' ? DORIAN_PROGRESSIONS : MAJOR_PROGRESSIONS;
+      const chordDegree = progressionSet[Math.floor(bar / 4) % progressionSet.length][bar % 4];
+      const chordRoot = p.root + p.scale[chordDegree % 7];
+      const chordQuality = (p.mode === 'major' ? [0,3,4].includes(chordDegree) : p.mode === 'minor' ? [0,3,4].includes(chordDegree) : [0,3,4].includes(chordDegree)) ? 'minor' : 'major';
+      const root = chordRoot + (p.mood === 'aggressive' ? -12 : 0);
 
-      // Four-bar harmony gives the loop a recognizable musical direction.
-      if (s === 0 && (bar % 2 === 0 || bar % 8 === 0)) {
-        this.chord(t, root, p.scale.includes(3) ? 'minor' : 'major', beat * 3.8, energy);
-      }
+      // A stable four-bar progression anchors the bass and melody to the same key.
+      if (s === 0 && bar % 4 === 0) this.chord(t, chordRoot, chordQuality, beat * 15.5, energy);
 
       // Genre-specific kick patterns.
       let kick = false;
@@ -299,22 +299,26 @@ export class RhythmMusicPlayer {
         ((p.bass === 'hiphop' || p.bass === 'phonk') && (s === 7 || s === 15)) ||
         (p.bass === 'riff' && (s === 10 || s === 14));
       if (bassHit && (!build || Math.random() > .18)) {
-        const scaleStep = [0,2,1,3][beatNo];
+        const scaleStep = chordDegree;
         const octave = p.bass === 'wobble' ? 0 : -12;
-        const note = p.root + p.scale[scaleStep % p.scale.length] + octave + (s === 14 ? 12 : 0);
+        const note = chordRoot + octave + (s === 14 ? 12 : 0);
         this.bass(note, t, p.bass === 'wobble' ? beat * .42 : beat * .7, p.bass);
       }
 
       // A short melodic motif, varied by bar and genre, sits above the drums.
-      const melodicSlot = s % 4 === 2;
-      const melodicChance = p.mood === 'laidback' ? .48 : .72;
-      if (melodicSlot && energy > .2 && Math.random() < melodicChance * (build ? 1.2 : 1)) {
-        const step = (bar * 2 + Math.floor(s / 4) + (s === 14 ? 2 : 0)) % p.scale.length;
-        const octave = bar % 4 === 3 ? 24 : 12;
-        const note = p.root + octave + p.scale[step];
-        const wave = p.mood === 'aggressive' ? 'sawtooth' : 'triangle';
-        this.tone(midi(note), t, beat * (sub === 2 ? .32 : .22), wave, .018 + energy * .035, null, {
-          filter: 'lowpass', cutoff: p.mood === 'dark' ? 850 : 2200, sweep: p.mood === 'dark' ? 1500 : 4200
+      const melodyPhrases = [[0,2,4,2],[4,2,1,2],[0,2,3,4],[2,4,2,0]];
+      const melodySlot = sub === 2 && (beatNo === 0 || beatNo === 1 || beatNo === 3);
+      if (melodySlot && energy > .18) {
+        const phrase = melodyPhrases[Math.floor(bar / 2) % melodyPhrases.length];
+        const phraseStep = phrase[beatNo];
+        const chordTone = [0,2,4][phraseStep % 3];
+        const scaleDegree = (chordDegree + chordTone) % 7;
+        const octave = p.mode === 'major' && bar % 4 === 3 ? 24 : 12;
+        const note = p.root + p.scale[scaleDegree] + octave;
+        const wave = p.lead || 'triangle';
+        const melodicGain = p.mood === 'aggressive' ? .012 : .018 + energy * .012;
+        this.tone(midi(note), t, beat * .34, wave, melodicGain, null, {
+          filter: 'lowpass', cutoff: p.mood === 'dark' ? 1100 : 1800, sweep: p.mood === 'dark' ? 1500 : 2600
         });
       }
 
