@@ -140,3 +140,17 @@ test('personal music chart gives snare blocks and kick punches longer approach c
   assert.ok(chart.every(event => event.cueTime <= event.time));
   assert.ok(chart.filter(event => event.time >= 1.35).every(event => event.time - event.cueTime >= 1.34));
 });
+
+
+test('uploaded-track low and high transients map to kick punches and snare blocks', () => {
+  const onsets = [
+    { time: .2, strength: 1, instrument: 'kick' },
+    { time: .7, strength: .9, instrument: 'snare' },
+    { time: 1.2, strength: .8, instrument: 'kick' },
+    { time: 1.7, strength: .85, instrument: 'snare' }
+  ];
+  const chart = generateChart({ bpm: 120, duration: 3, onsets }, 'expert');
+  assert.equal(chart.length, 4);
+  assert.deepEqual(chart.map(event => event.type), ['punch', 'block', 'punch', 'block']);
+  assert.deepEqual(chart.map(event => event.instrument), ['kick', 'snare', 'kick', 'snare']);
+});
