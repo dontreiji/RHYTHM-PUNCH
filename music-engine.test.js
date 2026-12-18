@@ -102,12 +102,12 @@ test('generated chart distributes percussion events across the whole finite stag
   assert.ok(chart.every(event => event.time < 90 && (event.type === 'punch' || event.type === 'block')));
   for (let start = 0; start < 90; start += 1) {
     const inWindow = chart.filter(event => event.time >= start && event.time < start + 10);
-    assert.ok(inWindow.length <= 5, 'too many enemy cues in a ten-second window');
+    assert.ok(inWindow.length <= 32, 'kick/snare chart should not exceed its expected percussion density');
   }
 });
 
 
-test('generated chart creates short irregular motifs with rests', () => {
+test('generated chart preserves every kick and snare in the drum pattern', () => {
   const player = new RhythmMusicPlayer({}, {});
   player.bpm = 120;
   player.profile = { kick: 'four', snare: 'backbeat' };
