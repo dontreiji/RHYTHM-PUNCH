@@ -60,20 +60,57 @@ export class RhythmMusicPlayer {
     return { bpm: this.bpm, chart: this.chart, duration: this.uploadBuffer.duration };
   }
 
-  startGenerated({ genre = 'edm', bpm, intensity = 65 } = {}) {
+  startGenerated({ genre = 'edm', bpm, intensity = 65, duration = 90 } = {}) {
     this.stop();
     this.mode = 'generated';
     this.profile = GENRES[genre] || GENRES.edm;
     this.bpm = clamp(Number(bpm) || this.profile.bpm, 75, 180);
     this.intensity = clamp(Number(intensity), 15, 100) / 100;
+    this.duration = clamp(Number(duration) || 90, 30, 240);
+    this.chart = this.createGeneratedChart(this.duration);
     this.step = 0;
     this.nextTime = this.ctx.currentTime + .12;
     this.startedAt = this.nextTime;
     this.bar = 0;
     this.noiseBuffer = this.makeNoiseBuffer();
     this.distortion = this.makeDistortionCurve();
-    this.timer = setInterval(() => this.schedule(), 25);
-    return { bpm: this.bpm, genre };
+    this.timer = setInterval(() => {
+      try { this.schedule(); }
+      catch (error) { console.error('RHYTHM-PUNCH audio scheduler error:', error); this.stop(); }
+    }, 25);
+    return { bpm: this.bpm, genre, duration: this.duration, chart: this.chart };
+  }
+
+  createGeneratedChart(duration) {
+    const beat = 60 / this.bpm, sixteenth = beat / 4, p = this.profile;
+    const chart = [];
+    let lastTime = -Infinity;
+    const maxCount = Math.ceil(duration / 10 * 4.5);
+    const steps = Math.ceil(duration / sixteenth);
+    for (let step = 0; step < steps && chart.length < maxCount; step++) {
+      const s = step % 16, beatNo = Math.floor(s / 4), sub = s % 4;
+      let kick = false, snare = false;
+      if (p.kick === 'four') kick = sub === 0;
+      if (p.kick === 'half') kick = sub === 0 && (beatNo === 0 || beatNo === 2);
+      if (p.kick === 'metal') kick = sub === 0 && (beatNo === 0 || beatNo === 2 || (beatNo === 3 && Math.floor(step / 16) % 2));
+      if (p.kick === 'rock') kick = sub === 0 && (beatNo === 0 || beatNo === 2 || (beatNo === 3 && Math.floor(step / 16) % 2));
+      if (p.kick === 'break') kick = (sub === 0 && (beatNo === 0 || beatNo === 2)) || (s === 10 && Math.floor(step / 16) % 2 === 0);
+      if (p.kick === 'hiphop') kick = sub === 0 && (beatNo === 0 || (beatNo === 2 && Math.floor(step / 16) % 2 === 0) || (beatNo === 3 && Math.floor(step / 16) % 4 === 3));
+      if (p.kick === 'phonk') kick = (sub === 0 && (beatNo === 0 || beatNo === 2)) || s === 11;
+      if (p.snare === 'backbeat' || p.snare === 'clap') snare = sub === 0 && (beatNo === 1 || beatNo === 3);
+      if (p.snare === 'half') snare = sub === 0 && beatNo === 2;
+      if (p.snare === 'break') snare = (sub === 0 && (beatNo === 1 || beatNo === 3)) || s === 7;
+      if (!kick && !snare) continue;
+      const time = Number((step * sixteenth).toFixed(3));
+      if (time - lastTime < .22) continue;
+      const type = kick ? 'punch' : 'block';
+      const index = chart.length;
+      chart.push({ time, type, hand: index % 2 ? 'right' : 'left',
+        cueTime: Number(Math.max(0, time - (type === 'block' ? .72 : .22)).toFixed(3)),
+        weight: kick ? 1 : .75 });
+      lastTime = time;
+    }
+    return chart;
   }
 
   makeNoiseBuffer() {
