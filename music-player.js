@@ -85,7 +85,7 @@ export class RhythmMusicPlayer {
     const beat = 60 / this.bpm, sixteenth = beat / 4, p = this.profile;
     const chart = [];
     let lastTime = -Infinity;
-    const maxCount = Math.ceil(duration / 10 * 4.5);
+    const maxCount = Math.ceil(duration / 10 * 6.5);
     const steps = Math.ceil(duration / sixteenth);
     for (let step = 0; step < steps && chart.length < maxCount; step++) {
       const s = step % 16, beatNo = Math.floor(s / 4), sub = s % 4;
@@ -103,6 +103,9 @@ export class RhythmMusicPlayer {
       if (!kick && !snare) continue;
       const time = Number((step * sixteenth).toFixed(3));
       if (time - lastTime < .22) continue;
+      let recentCount = 0;
+      for (let i = chart.length - 1; i >= 0 && time - chart[i].time < 10; i--) recentCount++;
+      if (recentCount >= 6) continue;
       const type = kick ? 'punch' : 'block';
       const index = chart.length;
       chart.push({ time, type, hand: index % 2 ? 'right' : 'left',
