@@ -62,7 +62,49 @@ function hud(){$('score').textContent=String(score).padStart(6,'0');$('combo').t
 let audio=null,master=null,beatInterval=null,musicPlayer=null,uploadedTrack=null;function audioStart(){if(!audio){audio=new (window.AudioContext||window.webkitAudioContext)();master=audio.createGain();master.gain.value=volume;master.connect(audio.destination);musicPlayer=new RhythmMusicPlayer(audio,master)}if(audio.state==='suspended')audio.resume()}
 function sound(freq,dur,type='sine',gain=.12){if(!audio)return;const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.setValueAtTime(freq,audio.currentTime);g.gain.setValueAtTime(gain*volume,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+dur);o.connect(g);g.connect(master);o.start();o.stop(audio.currentTime+dur)}
 function kick(){sound(75,.16,'sine',.4);sound(110,.07,'triangle',.12)}function snare(){sound(180,.09,'triangle',.16);sound(900,.04,'square',.035)}
-async function startGame(){audioStart();if($('musicMode').value==='upload'&&!uploadedTrack){toast('UPLOAD AND ANALYZE A TRACK FIRST');return}state='playing';score=0;combo=0;hp=100;beatIndex=0;beatTimer=0;lastBeat=performance.now()/1000;enemyAttack=0;pendingHit=false;blockCueLife=0;events=[];sessionCoins=0;sessionTime=0;nextSpawn=.7;musicChartCursor=0;bossSpawned=false;bossDefeated=false;for(const e of enemies)scene.remove(e.group);enemies.length=0;createEnemy('normal');hud();$('startPanel').classList.add('hidden');$('endPanel').classList.add('hidden');$('shopPanel').classList.add('hidden');bpm=Number($('bpm').value);volume=Number($('volume').value)/100;master.gain.value=volume;try{if($('musicMode').value==='upload'){const result=musicPlayer.startUpload();bpm=result.bpm;const beatPeriod=60/bpm;beatTimer=(beatPeriod-(musicPlayer.analysis?.beatTimes?.[0]||0)%beatPeriod)%beatPeriod;$('bpm').value=Math.round(bpm);$('bpmValue').textContent=Math.round(bpm);toast('TRACK LOADED · '+Math.round(bpm)+' BPM')}else{const result=musicPlayer.startGenerated({genre:$('genre').value,bpm,intensity:Number($('intensity').value)});bpm=result.bpm;toast('COMPOSER READY · '+bpm+' BPM')}}catch(err){state='menu';toast(err.message);$('startPanel').classList.remove('hidden')}}
+async function startGame(){
+ const button=$('startBtn');
+ if(button){button.disabled=true;button.textContent='STARTING…'}
+ try{
+  if($('musicMode').value==='upload'&&!uploadedTrack) throw new Error('Envie e aguarde a análise de uma música antes de iniciar.');
+  audioStart();
+  if(audio.state!=='running') await audio.resume();
+  if(audio.state!=='running') throw new Error('O navegador não liberou o áudio. Clique em START novamente.');
+  volume=Number($('volume').value)/100;
+  master.gain.value=volume;
+  bpm=Number($('bpm').value);
+  musicPlayer.stop();
+  if($('musicMode').value==='upload'){
+   const result=musicPlayer.startUpload();
+   bpm=result.bpm;
+   const period=60/bpm;
+   const phase=(musicPlayer.analysis?.beatTimes?.[0]||0)%period;
+   beatTimer=(period-phase)%period;
+   $('bpm').value=Math.round(bpm);
+   $('bpmValue').textContent=Math.round(bpm);
+  }else{
+   const result=musicPlayer.startGenerated({genre:$('genre').value,bpm,intensity:Number($('intensity').value)});
+   bpm=result.bpm;
+  }
+  state='playing';
+  score=0;combo=0;hp=100;beatIndex=0;lastBeat=performance.now()/1000;
+  enemyAttack=0;pendingHit=false;blockCueLife=0;events=[];
+  sessionCoins=0;sessionTime=0;nextSpawn=.7;musicChartCursor=0;
+  bossSpawned=false;bossDefeated=false;
+  for(const e of enemies)scene.remove(e.group);
+  enemies.length=0;createEnemy('normal');hud();
+  $('startPanel').classList.add('hidden');$('endPanel').classList.add('hidden');$('shopPanel').classList.add('hidden');
+  toast($('musicMode').value==='upload'?'TRACK READY · '+Math.round(bpm)+' BPM':'COMPOSER READY · '+Math.round(bpm)+' BPM');
+ }catch(err){
+  state='menu';
+  if(musicPlayer)musicPlayer.stop();
+  console.error('RHYTHM-PUNCH start error:',err);
+  toast('START ERROR · '+(err?.message||'CHECK AUDIO SETTINGS'));
+  $('startPanel').classList.remove('hidden');
+ }finally{
+  if(button){button.disabled=false;button.textContent='▶ START FIGHT'}
+ }
+}
 function stopGame(){state='ended';if(musicPlayer)musicPlayer.stop();const earned=Math.floor(score/450)+Math.floor(combo/8);coins+=earned;sessionCoins=earned;localStorage.rpCoins=coins;updateCoins();$('endTitle').innerHTML=hp>0?'NICE<br><em>WORK.</em>':'FIGHT<br><em>OVER.</em>';$('endSummary').textContent='Pontuação: '+score+' · Melhor combo: '+combo+' · Moedas conquistadas: '+earned+' ◈';$('endPanel').classList.remove('hidden')}
 function punch(hand){if(state!=='playing'||attackCooldown>0)return;attackCooldown=.16;const obj=hand==='L'?left:right;obj.userData.punch=.2;const c=currentCos(),beat=60/bpm,distance=Math.min(beatTimer,beat-beatTimer),perfect=distance<=.075,good=distance<=.17,e=targetEnemy();if(hand!==activeCueHand){combo=0;toast('WRONG ARM · FOLLOW THE GLOW');hud();return}if(!good){combo=0;toast('OFF BEAT');hud();return}if(!e){combo=0;toast('NO TARGET · WAIT FOR ENEMY');hud();return}const pts=perfect?150:105;combo++;score+=pts+Math.min(combo,30)*3;e.hp--;e.hitFlash=.18;const hitPos=e.group.position.clone().add(new THREE.Vector3(hand==='L'?-.25:.25,1.3,0));burst(c.color,hitPos,c.effect==='stars'?20:13);e.group.rotation.z+=(hand==='L'?.08:-.08);if(e.hp<=0)knockOut(e,hand);else{e.group.position.z-=.12;toast((e.kind==='boss'?'BOSS':'ELITE')+' HIT · '+e.hp+'/'+e.maxHp+' LEFT')}if(perfect)toast(e.hp<=0?'PERFECT KNOCKOUT!':'PERFECT! +'+pts);else if(e.hp>0)toast('GREAT! +'+pts);hud()}
 function block(hand){if(state!=='playing')return;const obj=hand==='L'?left:right;obj.userData.block=.42;const imminent=blockCueLife>0&&blockCueHand===hand;if(imminent){blockCueLife=0;pendingHit=false;hp=Math.min(100,hp+1);score+=110;combo++;burst(0x47e8f5,new THREE.Vector3(hand==='L'?-0.55:.55,1.5,-3.8),14);toast('PERFECT BLOCK! +110')}else{combo=0;toast('BLOCK TOO EARLY / WRONG ARM')}hud()}
