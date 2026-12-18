@@ -78,11 +78,11 @@ export function analyzeAudioBuffer(buffer, options = {}) {
 }
 
 const PROFILES = {
-  beginner: { density: .30, subdivisions: [1], minGap: .48, maxPer10: 12 },
-  easy:     { density: .42, subdivisions: [1, 2], minGap: .36, maxPer10: 17 },
-  normal:   { density: .58, subdivisions: [1, 2], minGap: .27, maxPer10: 23 },
-  hard:     { density: .72, subdivisions: [1, 2, 4], minGap: .22, maxPer10: 30 },
-  expert:   { density: .82, subdivisions: [1, 2, 4], minGap: .18, maxPer10: 36 }
+  beginner: { density: .30, subdivisions: [1], minGap: .48, maxPer10: 2.5 },
+  easy:     { density: .42, subdivisions: [1, 2], minGap: .36, maxPer10: 3.2 },
+  normal:   { density: .58, subdivisions: [1, 2], minGap: .27, maxPer10: 4.0 },
+  hard:     { density: .72, subdivisions: [1, 2, 4], minGap: .22, maxPer10: 4.3 },
+  expert:   { density: .82, subdivisions: [1, 2, 4], minGap: .18, maxPer10: 4.5 }
 };
 
 export function generateChart(analysis, difficulty = 'normal', options = {}) {
