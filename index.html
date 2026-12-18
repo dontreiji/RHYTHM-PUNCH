@@ -201,14 +201,14 @@ while(musicCueCursor<chartForCue.length&&chartForCue[musicCueCursor].cueTime<=mu
  activeChartCue=chartForCue[musicCueCursor++];activeChartCueUsed=false;
  if(activeChartCue.type==='punch'){
   activeCueHand=activeChartCue.hand==='left'?'L':'R';cueLife=.82;
-  setPrompt((activeCueHand==='L'?'LEFT':'RIGHT')+' · COMBO CUE');
-  $('timing').textContent='PUNCH · '+(activeCueHand==='L'?'LEFT / A':'RIGHT / D');$('timing').className='ready';
+  setPrompt('KICK / BUMBO · '+(activeCueHand==='L'?'LEFT':'RIGHT')+' PUNCH');
+  $('timing').textContent='KICK · PUNCH · '+(activeCueHand==='L'?'LEFT / A':'RIGHT / D');$('timing').className='ready';
  }else{
   blockCueHand=activeChartCue.hand==='left'?'L':'R';
   blockCueLife=Math.max(.12,activeChartCue.time-musicTime);
   const threat=activeEnemies().sort((a,b)=>b.group.position.z-a.group.position.z)[0]||null;
   if(threat&&!pendingHit){activeThreat=threat;pendingHit=true;threat.attackState='windup';threat.windup=blockCueLife;}
-  setPrompt((blockCueHand==='L'?'LEFT':'RIGHT')+' · HOLD BLOCK');
+  setPrompt('SNARE / CAIXA · '+(blockCueHand==='L'?'LEFT':'RIGHT')+' HOLD BLOCK');
  }
 }
 if(activeChartCue&&musicTime>activeChartCue.time+.205){activeChartCue=null;activeChartCueUsed=false;cueLife=0;}
